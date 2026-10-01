@@ -13,6 +13,7 @@ public sealed class BetsController(IBetService betService) : ControllerBase
 {
     /// <summary>Places a bet. Only one bet per event is allowed and the stake is taken from the balance.</summary>
     [HttpPost]
+    [Authorize(Policy = AuthenticationExtensions.PlayerPolicy)]
     [ProducesResponseType<PlaceBetResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

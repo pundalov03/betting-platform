@@ -9,6 +9,7 @@ namespace BettingPlatform.Api.Extensions;
 public static class AuthenticationExtensions
 {
     public const string AdminPolicy = "AdminOnly";
+    public const string PlayerPolicy = "PlayerOnly";
 
     public static IServiceCollection AddJwtAuthentication(this IServiceCollection services, IConfiguration configuration)
     {
@@ -36,7 +37,9 @@ public static class AuthenticationExtensions
             });
 
         services.AddAuthorizationBuilder()
-            .AddPolicy(AdminPolicy, policy => policy.RequireRole("Admin"));
+            .AddPolicy(AdminPolicy, policy => policy.RequireRole("Admin"))
+            // Admins settle events, so they must not be able to bet on them.
+            .AddPolicy(PlayerPolicy, policy => policy.RequireRole("User"));
 
         return services;
     }
