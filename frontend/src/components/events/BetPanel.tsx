@@ -1,0 +1,281 @@
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { Link } from 'react-router'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { CheckCircle2, Info, Loader2, Lock, Trophy, XCircle } from 'lucide-react'
+import { toast } from 'sonner'
+import { getErrorMessage } from '@/api/client'
+import { betsApi } from '@/api/endpoints'
+import { queryKeys } from '@/api/queries'
+import type { EventDetails } from '@/api/types'
+import { useAuth } from '@/auth/auth-context'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { formatMoney, formatOdd, projectedOdd } from '@/lib/format'
+import { cn } from '@/lib/utils'
+
+const QUICK_AMOUNTS = [1, 2, 5]
+
+export function BetPanel({ event }: { event: EventDetails }) {
+  const { user } = useAuth()
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{event.isClosed ? 'Result' : event.myBet ? 'Your bet' : 'Place your bet'}</CardTitle>
+        <CardDescription>
+          {event.isClosed
+            ? 'This event has been settled.'
+            : 'Odds keep moving until the event is closed. Your payout uses the final odd.'}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {event.isClosed ? (
+          <SettledSummary event={event} />
+        ) : event.myBet ? (
+          <ActiveBet event={event} />
+        ) : !user ? (
+          <Notice icon={<Lock className="size-4" />}>
+            <Link to="/login" className="font-medium text-primary hover:underline">
+              Sign in
+            </Link>{' '}
+            or{' '}
+            <Link to="/register" className="font-medium text-primary hover:underline">
+              create an account
+            </Link>{' '}
+            to place a bet.
+          </Notice>
+        ) : user.role === 'Admin' ? (
+          <Notice icon={<Info className="size-4" />}>
+            Administrators manage and settle events, so they can&apos;t bet on them.
+          </Notice>
+        ) : (
+          <BetForm event={event} balance={user.balance} />
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+function BetForm({ event, balance }: { event: EventDetails; balance: number }) {
+  const queryClient = useQueryClient()
+  const { setBalance } = useAuth()
+  const [outcomeId, setOutcomeId] = useState<number | null>(null)
+  const [amount, setAmount] = useState('')
+
+  const stake = Number.parseFloat(amount)
+  const validStake = Number.isFinite(stake) && stake > 0
+  const selected = event.outcomes.find((o) => o.id === outcomeId)
+  const odd = selected && validStake ? projectedOdd(event.totalPool, selected.totalAmount, stake) : null
+  const exceedsBalance = validStake && stake > balance
+
+  const placeBet = useMutation({
+    mutationFn: betsApi.place,
+    onSuccess: (data) => {
+      setBalance(data.balance)
+      toast.success(`Bet placed: ${formatMoney(data.bet.amount)} on “${data.bet.outcomeTitle}”`)
+      void queryClient.invalidateQueries({ queryKey: queryKeys.events })
+      void queryClient.invalidateQueries({ queryKey: ['stats'] })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.myBets })
+    },
+    onError: (error) => toast.error(getErrorMessage(error)),
+  })
+
+  function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    if (!selected) {
+      toast.error('Pick an outcome first.')
+      return
+    }
+    if (!validStake) {
+      toast.error('Enter a valid amount.')
+      return
+    }
+    placeBet.mutate({ eventId: event.id, outcomeId: selected.id, amount: Math.round(stake * 100) / 100 })
+  }
+
+  return (
+    <form className="space-y-5" onSubmit={handleSubmit}>
+      <fieldset className="space-y-2">
+        <legend className="mb-2 text-sm font-medium">Outcome</legend>
+        {event.outcomes.map((outcome) => (
+          <label
+            key={outcome.id}
+            className={cn(
+              'flex cursor-pointer items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors hover:bg-secondary',
+              outcomeId === outcome.id && 'border-primary bg-accent hover:bg-accent',
+            )}
+          >
+            <span className="flex items-center gap-2.5">
+              <input
+                type="radio"
+                name="outcome"
+                value={outcome.id}
+                aria-label={outcome.title}
+                className="size-4 accent-[var(--primary)]"
+                checked={outcomeId === outcome.id}
+                onChange={() => setOutcomeId(outcome.id)}
+              />
+              <span className="font-medium">{outcome.title}</span>
+            </span>
+            <span className="font-semibold tabular-nums">{formatOdd(outcome.odd)}</span>
+          </label>
+        ))}
+      </fieldset>
+
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <Label htmlFor="amount">Stake (BYN)</Label>
+          <span className="text-xs text-muted-foreground">Balance: {formatMoney(balance)}</span>
+        </div>
+        <Input
+          id="amount"
+          type="number"
+          inputMode="decimal"
+          min="0.01"
+          step="0.01"
+          placeholder="0.00"
+          value={amount}
+          aria-invalid={exceedsBalance}
+          onChange={(e) => setAmount(e.target.value)}
+        />
+        <div className="flex gap-2">
+          {QUICK_AMOUNTS.map((value) => (
+            <Button
+              key={value}
+              type="button"
+              variant="outline"
+              size="sm"
+              className="flex-1"
+              disabled={value > balance}
+              onClick={() => setAmount(value.toFixed(2))}
+            >
+              {value}
+            </Button>
+          ))}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="flex-1"
+            disabled={balance <= 0}
+            onClick={() => setAmount(balance.toFixed(2))}
+          >
+            Max
+          </Button>
+        </div>
+        {exceedsBalance && <p className="text-sm text-destructive">The stake exceeds your balance.</p>}
+      </div>
+
+      <div className="space-y-1.5 rounded-lg bg-muted px-4 py-3 text-sm">
+        <div className="flex justify-between text-muted-foreground">
+          <span>Odd after your stake</span>
+          <span className="font-medium tabular-nums text-foreground">{odd ? formatOdd(odd) : '—'}</span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-muted-foreground">Potential payout</span>
+          <span className="font-semibold tabular-nums text-primary">
+            {odd ? formatMoney(stake * odd) : '—'}
+          </span>
+        </div>
+      </div>
+
+      <Button
+        type="submit"
+        size="lg"
+        className="w-full"
+        disabled={placeBet.isPending || !selected || !validStake || exceedsBalance}
+      >
+        {placeBet.isPending && <Loader2 className="animate-spin" />}
+        Place bet
+      </Button>
+      <p className="text-center text-xs text-muted-foreground">Only one bet per event is allowed.</p>
+    </form>
+  )
+}
+
+function ActiveBet({ event }: { event: EventDetails }) {
+  const bet = event.myBet!
+  const outcome = event.outcomes.find((o) => o.id === bet.outcomeId)
+  const currentOdd = outcome?.odd ?? 1
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-lg border border-primary/40 bg-accent px-4 py-3">
+        <p className="text-xs uppercase tracking-wide text-accent-foreground/80">You backed</p>
+        <p className="text-lg font-semibold">{bet.outcomeTitle}</p>
+      </div>
+      <dl className="grid grid-cols-2 gap-3 text-sm">
+        <Stat label="Stake" value={formatMoney(bet.amount)} />
+        <Stat label="Current odd" value={formatOdd(currentOdd)} />
+        <Stat label="Payout if it wins" value={formatMoney(bet.amount * currentOdd)} highlight className="col-span-2" />
+      </dl>
+      <p className="text-xs text-muted-foreground">
+        The payout is recalculated as more people bet. It&apos;s fixed once the event is settled.
+      </p>
+    </div>
+  )
+}
+
+function SettledSummary({ event }: { event: EventDetails }) {
+  const winner = event.outcomes.find((o) => o.id === event.winningOutcomeId)
+  const bet = event.myBet
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-3 rounded-lg border border-primary/40 bg-accent px-4 py-3">
+        <Trophy className="size-5 text-primary" />
+        <div>
+          <p className="text-xs uppercase tracking-wide text-accent-foreground/80">Winning outcome</p>
+          <p className="font-semibold">{winner?.title ?? '—'}</p>
+        </div>
+        {winner && <span className="ml-auto font-semibold tabular-nums">{formatOdd(winner.odd)}</span>}
+      </div>
+
+      {bet &&
+        (bet.outcomeId === event.winningOutcomeId ? (
+          <Notice icon={<CheckCircle2 className="size-4 text-primary" />}>
+            You won <strong>{formatMoney(bet.payout ?? 0)}</strong> with a {formatMoney(bet.amount)} stake on “
+            {bet.outcomeTitle}”.
+          </Notice>
+        ) : bet.payout && bet.payout > 0 ? (
+          <Notice icon={<Info className="size-4" />}>
+            Nobody backed the winner, so your {formatMoney(bet.payout)} stake was refunded.
+          </Notice>
+        ) : (
+          <Notice icon={<XCircle className="size-4 text-destructive" />}>
+            Your {formatMoney(bet.amount)} bet on “{bet.outcomeTitle}” didn&apos;t win this time.
+          </Notice>
+        ))}
+    </div>
+  )
+}
+
+function Stat({
+  label,
+  value,
+  highlight,
+  className,
+}: {
+  label: string
+  value: string
+  highlight?: boolean
+  className?: string
+}) {
+  return (
+    <div className={cn('rounded-lg bg-muted px-3 py-2', className)}>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className={cn('font-semibold tabular-nums', highlight && 'text-lg text-primary')}>{value}</dd>
+    </div>
+  )
+}
+
+function Notice({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex gap-3 rounded-lg border bg-muted/50 px-4 py-3 text-sm">
+      <span className="mt-0.5 shrink-0">{icon}</span>
+      <p>{children}</p>
+    </div>
+  )
+}
