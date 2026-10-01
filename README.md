@@ -1,0 +1,243 @@
+# Oddsly — Betting Platform
+
+Pari-mutuel betting platform for sports and real-life events. Users register, get a starting balance of
+**10.00 BYN**, place one bet per event and share the event pool when their outcome wins. Odds are not fixed by a
+bookmaker — they are derived from the money staked on each outcome and change with every bet.
+
+| Layer    | Stack                                                                                     |
+|----------|-------------------------------------------------------------------------------------------|
+| Backend  | .NET 8 Web API, C#, EF Core 8 (code-first), PostgreSQL, JWT bearer auth, Swagger          |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS v4, shadcn/ui-style components (Radix), React Router, Axios, TanStack Query, Sonner |
+| Tests    | xUnit (odds and settlement logic)                                                         |
+
+---
+
+## Repository layout
+
+```
+.
+├── backend/
+│   ├── BettingPlatform.sln
+│   ├── src/
+│   │   ├── BettingPlatform.Domain/          # Entities and enums, no dependencies
+│   │   ├── BettingPlatform.Application/     # DTOs, service interfaces + implementations, odds calculator
+│   │   ├── BettingPlatform.Infrastructure/  # EF Core DbContext, configurations, migrations, repositories, JWT, BCrypt
+│   │   └── BettingPlatform.Api/             # Controllers, auth setup, exception handling, Program.cs
+│   └── tests/
+│       └── BettingPlatform.Tests/           # Unit tests
+├── frontend/
+│   └── src/
+│       ├── api/          # Axios client + interceptors, typed endpoints, query hooks
+│       ├── auth/         # Auth context/provider, route guards
+│       ├── components/   # ui/ primitives, layout, events, admin
+│       ├── pages/        # Route-level pages
+│       └── lib/          # Formatting, session storage, helpers
+└── docker-compose.yml    # PostgreSQL for local development
+```
+
+Dependencies point inwards: `Api → Infrastructure → Application → Domain`. Controllers are thin and delegate to
+application services; services depend only on repository and security abstractions that Infrastructure implements.
+
+---
+
+## Prerequisites
+
+- [.NET SDK 8.0](https://dotnet.microsoft.com/download)
+- [Node.js 20.19+](https://nodejs.org/) (22 LTS or newer recommended) and npm
+- PostgreSQL 14+ — either a local installation or Docker
+
+---
+
+## Getting started
+
+### 1. Database
+
+Using Docker:
+
+```bash
+docker compose up -d
+```
+
+This starts PostgreSQL 17 on `localhost:5432` with database `betting_platform`, user `postgres`, password
+`postgres`. If port 5432 is already taken, run `POSTGRES_PORT=5433 docker compose up -d` and adjust the connection
+string below.
+
+Using a local PostgreSQL installation: make sure a `postgres` user exists with the password configured in
+`backend/src/BettingPlatform.Api/appsettings.Development.json` (or change the connection string). The database
+itself is created automatically.
+
+### 2. Backend
+
+```bash
+cd backend
+dotnet restore
+dotnet run --project src/BettingPlatform.Api --launch-profile http
+```
+
+- API: http://localhost:5080
+- Swagger UI: http://localhost:5080/swagger
+- Health check: http://localhost:5080/health
+
+On startup the API applies pending EF Core migrations and seeds:
+
+- an administrator account (Development only, see `Seed:Admin` in `appsettings.Development.json`):
+  login `admin` / `admin@betting.local`, password `Admin123!`
+- a few demo events (Development only, `Seed:DemoData`)
+
+### 3. Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. The Vite dev server proxies `/api` to `http://localhost:5080`, so no CORS setup is
+needed during development.
+
+### Running tests
+
+```bash
+cd backend
+dotnet test
+```
+
+---
+
+## Configuration
+
+Backend settings live in `appsettings.json` / `appsettings.{Environment}.json` and can be overridden with
+environment variables (`__` as the section separator).
+
+| Key                           | Description                                         | Example (env var)                                  |
+|-------------------------------|-----------------------------------------------------|----------------------------------------------------|
+| `ConnectionStrings:Default`   | PostgreSQL connection string                        | `ConnectionStrings__Default="Host=db;Database=..."` |
+| `Jwt:Secret`                  | HMAC-SHA256 signing key, **min. 32 characters**     | `Jwt__Secret=...`                                  |
+| `Jwt:Issuer` / `Jwt:Audience` | Token issuer / audience                             | `Jwt__Issuer=BettingPlatform`                      |
+| `Jwt:ExpiresInMinutes`        | Token lifetime (default 1440)                       | `Jwt__ExpiresInMinutes=120`                        |
+| `Seed:ApplyMigrations`        | Run migrations on startup (default `true`)          | `Seed__ApplyMigrations=false`                      |
+| `Seed:DemoData`               | Insert demo events into an empty database           | `Seed__DemoData=true`                              |
+| `Seed:Admin:*`                | Admin account created on startup if missing         | `Seed__Admin__Email=...`, `Seed__Admin__Password=...` |
+| `Cors:AllowedOrigins`         | Origins allowed to call the API directly            | `Cors__AllowedOrigins__0=https://app.example.com`  |
+
+> The JWT secret and admin password in `appsettings.Development.json` are for local development only. Provide real
+> values through environment variables or a secret store in any other environment.
+
+Frontend (`frontend/.env`, see `.env.example`):
+
+| Variable                | Description                                                                 |
+|-------------------------|-----------------------------------------------------------------------------|
+| `VITE_API_URL`          | Absolute API origin for production builds. Empty → relative `/api` (proxy). |
+| `VITE_API_PROXY_TARGET` | Target of the dev-server proxy (default `http://localhost:5080`).           |
+
+### Migrations
+
+Migrations live in `BettingPlatform.Infrastructure/Persistence/Migrations`. The `dotnet-ef` tool is pinned in the
+local tool manifest:
+
+```bash
+cd backend
+dotnet tool restore
+dotnet ef migrations add <Name> -p src/BettingPlatform.Infrastructure -s src/BettingPlatform.Api -o Persistence/Migrations
+dotnet ef database update      -p src/BettingPlatform.Infrastructure -s src/BettingPlatform.Api
+```
+
+---
+
+## Domain rules
+
+### Accounts and roles
+
+- Registration creates a `User` with a balance of **10.00 BYN**.
+- `Admin` creates events, adds outcomes, and resolves events. Admins cannot place bets.
+- `User` browses events, places bets and writes comments.
+- Usernames are unique case-insensitively (ICU collation), emails are normalised to lower case.
+
+### Betting
+
+- One bet per user per event — enforced by the service and by a unique index on `(UserId, EventId)`.
+- The stake must be positive, have at most two decimal places and not exceed the current balance.
+- The stake is debited with a single conditional `UPDATE ... WHERE Balance >= amount`, so parallel requests cannot
+  overdraw an account. A `CHECK (Balance >= 0)` constraint backs this up.
+- Bet placement takes a `FOR SHARE` lock on the event row; resolution's `UPDATE` waits for in-flight bets, so no bet
+  can slip in after the final pool has been computed.
+
+### Dynamic (pari-mutuel) odds
+
+```
+odd(X) = total amount staked on the event / total amount staked on outcome X
+```
+
+If an outcome has no stakes yet, its odd is shown as **1.00** to avoid division by zero.
+
+### Resolution
+
+`POST /api/events/{id}/resolve` closes the event in a single transaction and:
+
+1. marks the event closed and stores `WinningOutcomeId` (fails with `409` if it was already closed);
+2. computes the final odd from the complete pool;
+3. credits every winning bet with `amount × finalOdd`, rounded down to the cent so total payouts never exceed the
+   pool; losing bets get a payout of `0`;
+4. if nobody backed the winning outcome, refunds every stake in full.
+
+The payout of each bet is stored in `Bets.Payout`.
+
+---
+
+## API reference
+
+All endpoints are prefixed with `/api`. Errors are returned as RFC 7807 `ProblemDetails`.
+
+| Method | Route                                  | Auth          | Description                                                     |
+|--------|----------------------------------------|---------------|-----------------------------------------------------------------|
+| POST   | `/auth/register`                       | —             | Create an account, returns JWT + profile                        |
+| POST   | `/auth/login`                          | —             | Login with username **or** email, returns JWT + profile         |
+| GET    | `/auth/me`                             | User/Admin    | Current profile and balance                                     |
+| GET    | `/events?status=All\|Open\|Closed`     | —             | Events with total pool and live odds per outcome                |
+| GET    | `/events/{id}`                         | —             | Event with outcomes, bets, comments (and `myBet` when signed in)|
+| POST   | `/events`                              | Admin         | Create event with at least two outcomes                         |
+| PUT    | `/events/{id}`                         | Admin         | Update title/description of an open event                       |
+| POST   | `/events/{id}/outcomes`                | Admin         | Add an outcome to an open event                                 |
+| POST   | `/events/{id}/resolve`                 | Admin         | Close the event, set the winner, pay out                        |
+| DELETE | `/events/{id}`                         | Admin         | Delete an event that has no bets                                |
+| POST   | `/events/{id}/comments`                | User/Admin    | Add a comment                                                   |
+| POST   | `/bets`                                | User          | Place a bet `{ eventId, outcomeId, amount }`                    |
+| GET    | `/bets/my`                             | User/Admin    | Bets of the current user                                        |
+| GET    | `/stats/popular-events?take=5`         | —             | Top events by total staked, then by number of bets              |
+| GET    | `/stats/leaderboard?take=10`           | —             | Top players by current balance                                  |
+
+Example:
+
+```bash
+TOKEN=$(curl -s -X POST http://localhost:5080/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"login":"admin","password":"Admin123!"}' | jq -r .token)
+
+curl -X POST http://localhost:5080/api/events \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"title":"Who wins the derby?","description":"Regular time only","outcomes":["Home","Draw","Away"]}'
+```
+
+---
+
+## Database schema
+
+| Table      | Columns                                                                                     |
+|------------|---------------------------------------------------------------------------------------------|
+| `Users`    | `Id`, `Username` (unique, case-insensitive), `Email` (unique), `PasswordHash`, `Role`, `Balance` numeric(18,2) default 10.00, `CreatedAt` |
+| `Events`   | `Id`, `Title`, `Description`, `CreatedAt`, `IsClosed`, `ClosedAt`, `WinningOutcomeId` → `Outcomes` (nullable) |
+| `Outcomes` | `Id`, `EventId` → `Events`, `Title` (unique per event)                                      |
+| `Bets`     | `Id`, `UserId` → `Users`, `EventId` → `Events`, `OutcomeId` → `Outcomes`, `Amount` numeric(18,2) > 0, `Payout`, `CreatedAt`; unique `(UserId, EventId)` |
+| `Comments` | `Id`, `UserId` → `Users`, `EventId` → `Events`, `Text`, `CreatedAt`                          |
+
+---
+
+## Frontend notes
+
+- The JWT is kept in `localStorage` and attached to every request by an Axios request interceptor. A `401` on any
+  authenticated call clears the session and returns the user to the sign-in flow.
+- Event details poll every 5 seconds, so odds and pools update while the page is open. The bet form shows the odd the
+  outcome would have *after* your stake is added, and the resulting potential payout.
+- The balance is refreshed in the background and immediately after placing a bet.
+- Production build: `npm run build` (output in `frontend/dist`). Serve it behind the same origin as the API or set
+  `VITE_API_URL` and add the frontend origin to `Cors:AllowedOrigins`.
