@@ -1,0 +1,25 @@
+namespace BettingPlatform.Application.Abstractions.Persistence;
+
+public sealed record OutcomePool(int OutcomeId, decimal TotalAmount, int BetsCount);
+
+public sealed record PopularEventRow(
+    int EventId,
+    string Title,
+    bool IsClosed,
+    DateTime CreatedAt,
+    decimal TotalPool,
+    int BetsCount);
+
+public sealed record LeaderboardRow(
+    int UserId,
+    string Username,
+    decimal Balance,
+    int BetsCount,
+    int WonBetsCount);
+
+public enum EventStatusFilter
+{
+    All,
+    Open,
+    Closed
+}

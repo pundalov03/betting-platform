@@ -1,3 +1,4 @@
+using BettingPlatform.Application.Abstractions.Persistence;
 using BettingPlatform.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -6,8 +7,6 @@ namespace BettingPlatform.Infrastructure.Persistence.Configurations;
 
 public class BetConfiguration : IEntityTypeConfiguration<Bet>
 {
-    public const string UserEventUniqueIndex = "IX_Bets_UserId_EventId";
-
     public void Configure(EntityTypeBuilder<Bet> builder)
     {
         builder.ToTable("Bets", t =>
@@ -38,7 +37,7 @@ public class BetConfiguration : IEntityTypeConfiguration<Bet>
         // so concurrent requests cannot slip past the service-level check.
         builder.HasIndex(b => new { b.UserId, b.EventId })
             .IsUnique()
-            .HasDatabaseName(UserEventUniqueIndex);
+            .HasDatabaseName(ConstraintNames.BetsUserEventUnique);
 
         builder.HasIndex(b => b.OutcomeId);
     }
