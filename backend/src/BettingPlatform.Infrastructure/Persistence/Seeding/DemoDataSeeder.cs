@@ -9,9 +9,9 @@ namespace BettingPlatform.Infrastructure.Persistence.Seeding;
 
 /// <summary>
 /// Fills an empty database with players, events, bets and comments that showcase the
-/// pari-mutuel odds. Bets are replayed in chronological order exactly as the real flow
-/// would process them: stakes are debited from a 10.00 BYN starting balance and settled
-/// events are paid out through <see cref="OddsCalculator"/>.
+/// crowd-driven odds. Bets are replayed in chronological order exactly as the real flow
+/// would process them: stakes are debited from a 10.00 BYN starting balance, each bet locks
+/// the odd current at that moment, and settled events pay winners stake × locked odd.
 /// </summary>
 public sealed class DemoDataSeeder(AppDbContext db, IPasswordHasher passwordHasher, ILogger<DemoDataSeeder> logger)
 {
@@ -76,7 +76,7 @@ public sealed class DemoDataSeeder(AppDbContext db, IPasswordHasher passwordHash
                 new("elena", "No", 2m),
                 new("nikita", "No", 1m)
             ],
-            [new("elena", "Nobody believed in snow, so we all got refunds!")],
+            [new("elena", "Nobody believed in snow. Lesson learned.")],
             Winner: "Yes"),
 
         // ---- Live events ----------------------------------------------------------------
@@ -94,7 +94,7 @@ public sealed class DemoDataSeeder(AppDbContext db, IPasswordHasher passwordHash
                 new("sergey", "Real Madrid", 1m)
             ],
             [
-                new("katya", "Arsenal at 28x? Easy money if they do it."),
+                new("nikita", "Arsenal is at 28x right now. 1 BYN on them pays 28 if they do it."),
                 new("dmitry", "Real Madrid in a final is a different team."),
                 new("olga", "Bayern is underrated this year.")
             ]),
@@ -215,12 +215,19 @@ public sealed class DemoDataSeeder(AppDbContext db, IPasswordHasher passwordHash
                     continue;
                 }
 
+                // Same rule as the API: the bet locks the odd as it is right before the stake lands.
+                var outcome = outcomes[betSeed.Outcome];
+                var odd = OddsCalculator.CalculateDisplayOdd(
+                    @event.Bets.Sum(b => b.Amount),
+                    @event.Bets.Where(b => b.Outcome == outcome).Sum(b => b.Amount));
+
                 user.Balance -= betSeed.Amount;
                 @event.Bets.Add(new Bet
                 {
                     User = user,
-                    Outcome = outcomes[betSeed.Outcome],
+                    Outcome = outcome,
                     Amount = betSeed.Amount,
+                    Odd = odd,
                     CreatedAt = createdAt.AddHours(1 + i * 3)
                 });
             }
@@ -277,7 +284,7 @@ public sealed class DemoDataSeeder(AppDbContext db, IPasswordHasher passwordHash
     {
         var bets = @event.Bets.ToList();
         var settlement = OddsCalculator.Settle(
-            bets.Select((b, i) => new Stake(i, b.Outcome == winner ? 1 : 0, b.Amount)).ToList(),
+            bets.Select((b, i) => new Stake(i, b.Outcome == winner ? 1 : 0, b.Amount, b.Odd)).ToList(),
             winningOutcomeId: 1);
 
         for (var i = 0; i < bets.Count; i++)

@@ -159,7 +159,7 @@ export function AppLayout() {
       </main>
 
       <footer className="border-t py-6 text-center text-xs text-muted-foreground">
-        Pari-mutuel odds · Play responsibly · Virtual currency only
+        Crowd-driven odds · Play responsibly · Virtual currency only
       </footer>
     </div>
   )

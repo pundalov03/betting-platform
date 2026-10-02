@@ -1,6 +1,6 @@
 import type { Bet } from '@/api/types'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { formatMoney, timeAgo } from '@/lib/format'
+import { formatMoney, formatOdd, timeAgo } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { Avatar } from './CommentsSection'
 
@@ -32,7 +32,7 @@ export function RecentBets({ bets, isClosed, currentUserId }: { bets: Bet[]; isC
                     {bet.userId === currentUserId && <span className="text-muted-foreground"> (you)</span>}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {bet.outcomeTitle} · {timeAgo(bet.createdAt)}
+                    {bet.outcomeTitle} @ {formatOdd(bet.odd)} · {timeAgo(bet.createdAt)}
                   </p>
                 </div>
                 <div className="text-right tabular-nums">

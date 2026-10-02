@@ -13,7 +13,7 @@ public static class SwaggerExtensions
             {
                 Title = "Betting Platform API",
                 Version = "v1",
-                Description = "Pari-mutuel betting on sports and real-life events."
+                Description = "Betting on sports and real-life events with crowd-driven, locked-in odds."
             });
 
             var scheme = new OpenApiSecurityScheme

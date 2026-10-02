@@ -69,6 +69,7 @@ internal static class EventMappings
         bet.OutcomeId,
         bet.Outcome?.Title ?? string.Empty,
         bet.Amount,
+        bet.Odd,
         bet.Payout,
         bet.CreatedAt);
 

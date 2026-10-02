@@ -20,15 +20,14 @@ import { formatMoney, formatOdd } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 function describeResolution(result: EventResolution) {
-  if (result.refunded) {
-    return `Nobody backed the winner — ${formatMoney(result.totalPaidOut)} refunded.`
-  }
   if (result.winnersCount === 0) {
-    return 'Event closed. There were no bets to settle.'
+    return result.totalPool > 0
+      ? `Nobody backed the winner — no payouts.`
+      : 'Event closed. There were no bets to settle.'
   }
   return `${formatMoney(result.totalPaidOut)} paid to ${result.winnersCount} winner${
     result.winnersCount === 1 ? '' : 's'
-  } at ${formatOdd(result.finalOdd)}.`
+  }.`
 }
 
 export function ResolveEventDialog({ event }: { event: EventSummary }) {
@@ -66,8 +65,8 @@ export function ResolveEventDialog({ event }: { event: EventSummary }) {
         <DialogHeader>
           <DialogTitle>Resolve event</DialogTitle>
           <DialogDescription>
-            Choose the winning outcome. The event will be closed and the pool of {formatMoney(event.totalPool)} paid
-            out to the winners. This cannot be undone.
+            Choose the winning outcome. The event will be closed and every winning bet paid its stake × locked
+            odd. This cannot be undone.
           </DialogDescription>
         </DialogHeader>
 
@@ -97,11 +96,11 @@ export function ResolveEventDialog({ event }: { event: EventSummary }) {
           <p className="rounded-lg bg-muted px-4 py-3 text-sm">
             {selected.totalAmount > 0 ? (
               <>
-                {selected.betsCount} winner{selected.betsCount === 1 ? '' : 's'} will share{' '}
-                <strong>{formatMoney(event.totalPool)}</strong> at {formatOdd(selected.odd)}.
+                {selected.betsCount} winning bet{selected.betsCount === 1 ? '' : 's'} ({formatMoney(selected.totalAmount)} staked) will
+                be paid stake × the odd locked when each bet was placed.
               </>
             ) : event.totalPool > 0 ? (
-              <>Nobody bet on this outcome, so all stakes ({formatMoney(event.totalPool)}) will be refunded.</>
+              <>Nobody bet on this outcome, so there will be no payouts.</>
             ) : (
               <>There are no bets on this event yet.</>
             )}

@@ -25,61 +25,50 @@ public class OddsCalculatorTests
     public void CalculateDisplayOdd_RoundsToTwoDecimals()
     {
         Assert.Equal(3.33m, OddsCalculator.CalculateDisplayOdd(10m, 3m));
+        Assert.Equal(28m, OddsCalculator.CalculateDisplayOdd(14m, 0.5m));
     }
 
     [Fact]
-    public void Settle_PaysWinnersAmountTimesFinalOdd()
+    public void Settle_PaysWinnersAmountTimesLockedOdd()
     {
         var stakes = new[]
         {
-            new Stake(BetId: 1, OutcomeId: 10, Amount: 5m),
-            new Stake(BetId: 2, OutcomeId: 10, Amount: 15m),
-            new Stake(BetId: 3, OutcomeId: 20, Amount: 20m)
+            new Stake(BetId: 1, OutcomeId: 10, Amount: 10m, Odd: 28m),
+            new Stake(BetId: 2, OutcomeId: 10, Amount: 3m, Odd: 1.5m),
+            new Stake(BetId: 3, OutcomeId: 20, Amount: 5m, Odd: 4m)
         };
 
         var result = OddsCalculator.Settle(stakes, winningOutcomeId: 10);
 
-        Assert.False(result.IsRefund);
-        Assert.Equal(40m, result.TotalPool);
-        Assert.Equal(20m, result.WinningPool);
-        Assert.Equal(2m, result.FinalOdd);
-        Assert.Equal(10m, result.PayoutsByBetId[1]);
-        Assert.Equal(30m, result.PayoutsByBetId[2]);
+        Assert.Equal(280m, result.PayoutsByBetId[1]);
+        Assert.Equal(4.5m, result.PayoutsByBetId[2]);
         Assert.Equal(0m, result.PayoutsByBetId[3]);
+        Assert.Equal(284.5m, result.TotalPaidOut);
+        Assert.Equal(18m, result.TotalPool);
+        Assert.Equal(13m, result.WinningPool);
     }
 
     [Fact]
-    public void Settle_NeverPaysOutMoreThanThePool()
+    public void Settle_RoundsPayoutToTheCent()
     {
-        var stakes = new[]
-        {
-            new Stake(1, 1, 1m),
-            new Stake(2, 1, 1m),
-            new Stake(3, 1, 1m),
-            new Stake(4, 2, 7m)
-        };
+        var result = OddsCalculator.Settle([new Stake(1, 1, 1.5m, 3.33m)], winningOutcomeId: 1);
 
-        var result = OddsCalculator.Settle(stakes, winningOutcomeId: 1);
-
-        // 10 / 3 = 3.333... per winner, rounded down to the cent.
-        Assert.All(new[] { 1, 2, 3 }, id => Assert.Equal(3.33m, result.PayoutsByBetId[id]));
-        Assert.True(result.PayoutsByBetId.Values.Sum() <= result.TotalPool);
+        Assert.Equal(5.00m, result.PayoutsByBetId[1]); // 4.995 -> 5.00
     }
 
     [Fact]
-    public void Settle_RefundsEveryone_WhenNobodyBackedTheWinner()
+    public void Settle_PaysNothing_WhenNobodyBackedTheWinner()
     {
         var stakes = new[]
         {
-            new Stake(1, 1, 4m),
-            new Stake(2, 2, 6m)
+            new Stake(1, 1, 4m, 2m),
+            new Stake(2, 2, 6m, 1.5m)
         };
 
         var result = OddsCalculator.Settle(stakes, winningOutcomeId: 3);
 
-        Assert.True(result.IsRefund);
-        Assert.Equal(4m, result.PayoutsByBetId[1]);
-        Assert.Equal(6m, result.PayoutsByBetId[2]);
+        Assert.All(result.PayoutsByBetId.Values, payout => Assert.Equal(0m, payout));
+        Assert.Equal(0m, result.TotalPaidOut);
     }
 
     [Fact]
@@ -87,7 +76,6 @@ public class OddsCalculatorTests
     {
         var result = OddsCalculator.Settle([], winningOutcomeId: 1);
 
-        Assert.False(result.IsRefund);
         Assert.Empty(result.PayoutsByBetId);
         Assert.Equal(0m, result.TotalPool);
     }

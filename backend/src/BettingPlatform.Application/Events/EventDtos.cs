@@ -74,7 +74,5 @@ public sealed record EventResolutionDto(
     int WinningOutcomeId,
     decimal TotalPool,
     decimal WinningPool,
-    decimal FinalOdd,
     int WinnersCount,
-    decimal TotalPaidOut,
-    bool Refunded);
+    decimal TotalPaidOut);

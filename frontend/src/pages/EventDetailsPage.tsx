@@ -71,7 +71,7 @@ export default function EventDetailsPage() {
             <CardContent className="space-y-3">
               <OutcomeOddsList outcomes={event.outcomes} totalPool={event.totalPool} isClosed={event.isClosed} />
               <p className="text-xs text-muted-foreground">
-                Odd = total pool ÷ amount staked on the outcome. Outcomes without bets show 1.00×.
+                Odd = total pool ÷ amount staked on the outcome (1.00× when an outcome has no bets). A bet locks the odd shown at that moment.
               </p>
             </CardContent>
           </Card>

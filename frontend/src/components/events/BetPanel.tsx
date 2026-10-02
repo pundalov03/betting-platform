@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { formatMoney, formatOdd, projectedOdd } from '@/lib/format'
+import { formatMoney, formatOdd } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 const QUICK_AMOUNTS = [1, 2, 5]
@@ -27,7 +27,7 @@ export function BetPanel({ event }: { event: EventDetails }) {
         <CardDescription>
           {event.isClosed
             ? 'This event has been settled.'
-            : 'Odds keep moving until the event is closed. Your payout uses the final odd.'}
+            : 'Your odd is locked in the moment you place the bet.'}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -67,7 +67,7 @@ function BetForm({ event, balance }: { event: EventDetails; balance: number }) {
   const stake = Number.parseFloat(amount)
   const validStake = Number.isFinite(stake) && stake > 0
   const selected = event.outcomes.find((o) => o.id === outcomeId)
-  const odd = selected && validStake ? projectedOdd(event.totalPool, selected.totalAmount, stake) : null
+  const odd = selected?.odd ?? null
   const exceedsBalance = validStake && stake > balance
 
   const placeBet = useMutation({
@@ -79,7 +79,11 @@ function BetForm({ event, balance }: { event: EventDetails; balance: number }) {
       void queryClient.invalidateQueries({ queryKey: ['stats'] })
       void queryClient.invalidateQueries({ queryKey: queryKeys.myBets })
     },
-    onError: (error) => toast.error(getErrorMessage(error)),
+    onError: (error) => {
+      toast.error(getErrorMessage(error))
+      // Most likely the odds moved; show the fresh ones so the player can decide again.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.event(event.id) })
+    },
   })
 
   function handleSubmit(e: FormEvent) {
@@ -92,7 +96,12 @@ function BetForm({ event, balance }: { event: EventDetails; balance: number }) {
       toast.error('Enter a valid amount.')
       return
     }
-    placeBet.mutate({ eventId: event.id, outcomeId: selected.id, amount: Math.round(stake * 100) / 100 })
+    placeBet.mutate({
+      eventId: event.id,
+      outcomeId: selected.id,
+      amount: Math.round(stake * 100) / 100,
+      expectedOdd: selected.odd,
+    })
   }
 
   return (
@@ -170,13 +179,13 @@ function BetForm({ event, balance }: { event: EventDetails; balance: number }) {
 
       <div className="space-y-1.5 rounded-lg bg-muted px-4 py-3 text-sm">
         <div className="flex justify-between text-muted-foreground">
-          <span>Odd after your stake</span>
+          <span>Your odd (locked when you bet)</span>
           <span className="font-medium tabular-nums text-foreground">{odd ? formatOdd(odd) : '—'}</span>
         </div>
         <div className="flex justify-between">
           <span className="text-muted-foreground">Potential payout</span>
           <span className="font-semibold tabular-nums text-primary">
-            {odd ? formatMoney(stake * odd) : '—'}
+            {odd && validStake ? formatMoney(stake * odd) : '—'}
           </span>
         </div>
       </div>
@@ -199,6 +208,7 @@ function ActiveBet({ event }: { event: EventDetails }) {
   const bet = event.myBet!
   const outcome = event.outcomes.find((o) => o.id === bet.outcomeId)
   const currentOdd = outcome?.odd ?? 1
+  const payout = Math.round(bet.amount * bet.odd * 100) / 100
 
   return (
     <div className="space-y-4">
@@ -208,11 +218,11 @@ function ActiveBet({ event }: { event: EventDetails }) {
       </div>
       <dl className="grid grid-cols-2 gap-3 text-sm">
         <Stat label="Stake" value={formatMoney(bet.amount)} />
-        <Stat label="Current odd" value={formatOdd(currentOdd)} />
-        <Stat label="Payout if it wins" value={formatMoney(bet.amount * currentOdd)} highlight className="col-span-2" />
+        <Stat label="Your locked odd" value={formatOdd(bet.odd)} />
+        <Stat label="Payout if it wins" value={formatMoney(payout)} highlight className="col-span-2" />
       </dl>
       <p className="text-xs text-muted-foreground">
-        The payout is recalculated as more people bet. It&apos;s fixed once the event is settled.
+        Your payout is fixed. The odd for new bets on this outcome is now {formatOdd(currentOdd)}.
       </p>
     </div>
   )
@@ -230,18 +240,13 @@ function SettledSummary({ event }: { event: EventDetails }) {
           <p className="text-xs uppercase tracking-wide text-accent-foreground/80">Winning outcome</p>
           <p className="font-semibold">{winner?.title ?? '—'}</p>
         </div>
-        {winner && <span className="ml-auto font-semibold tabular-nums">{formatOdd(winner.odd)}</span>}
-      </div>
+              </div>
 
       {bet &&
         (bet.outcomeId === event.winningOutcomeId ? (
           <Notice icon={<CheckCircle2 className="size-4 text-primary" />}>
-            You won <strong>{formatMoney(bet.payout ?? 0)}</strong> with a {formatMoney(bet.amount)} stake on “
+            You won <strong>{formatMoney(bet.payout ?? 0)}</strong>: {formatMoney(bet.amount)} × {formatOdd(bet.odd)} on “
             {bet.outcomeTitle}”.
-          </Notice>
-        ) : bet.payout && bet.payout > 0 ? (
-          <Notice icon={<Info className="size-4" />}>
-            Nobody backed the winner, so your {formatMoney(bet.payout)} stake was refunded.
           </Notice>
         ) : (
           <Notice icon={<XCircle className="size-4 text-destructive" />}>

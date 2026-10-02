@@ -95,7 +95,7 @@ public sealed class EventService(
         await using var transaction = await unitOfWork.BeginTransactionAsync(ct);
 
         // The conditional update takes the row lock and waits for in-flight bets on this
-        // event to commit, so the settlement below sees the final, complete pool.
+        // event to commit, so every accepted bet is settled.
         var closed = await events.TryCloseAsync(id, winningOutcomeId, timeProvider.GetUtcNow().UtcDateTime, ct);
         if (!closed)
         {
@@ -104,7 +104,7 @@ public sealed class EventService(
 
         var eventBets = await bets.GetByEventForUpdateAsync(id, ct);
         var settlement = OddsCalculator.Settle(
-            eventBets.Select(b => new Stake(b.Id, b.OutcomeId, b.Amount)).ToList(),
+            eventBets.Select(b => new Stake(b.Id, b.OutcomeId, b.Amount, b.Odd)).ToList(),
             winningOutcomeId);
 
         foreach (var bet in eventBets)
@@ -130,10 +130,8 @@ public sealed class EventService(
             winningOutcomeId,
             settlement.TotalPool,
             settlement.WinningPool,
-            Math.Round(settlement.FinalOdd, 4),
-            WinnersCount: settlement.IsRefund ? 0 : eventBets.Count(b => b.OutcomeId == winningOutcomeId),
-            TotalPaidOut: eventBets.Sum(b => b.Payout ?? 0m),
-            Refunded: settlement.IsRefund);
+            WinnersCount: eventBets.Count(b => b.OutcomeId == winningOutcomeId),
+            settlement.TotalPaidOut);
     }
 
     public async Task DeleteEventAsync(int id, CancellationToken ct = default)

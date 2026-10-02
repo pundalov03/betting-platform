@@ -47,13 +47,3 @@ export function formatDate(iso: string) {
     minute: '2-digit',
   })
 }
-
-/**
- * Odd the outcome would have if `stake` were added to it right now.
- * Mirrors the server formula: total pool / outcome pool.
- */
-export function projectedOdd(totalPool: number, outcomePool: number, stake: number) {
-  const outcome = outcomePool + stake
-  if (outcome <= 0) return 1
-  return (totalPool + stake) / outcome
-}

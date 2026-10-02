@@ -1,4 +1,5 @@
 using BettingPlatform.Application.Abstractions.Persistence;
+using BettingPlatform.Application.Betting;
 using BettingPlatform.Application.Common.Exceptions;
 using BettingPlatform.Application.Events;
 using BettingPlatform.Domain.Entities;
@@ -52,6 +53,14 @@ public sealed class BetService(
             throw new BusinessRuleException("Betting on this event is closed.");
         }
 
+        // The odd is locked at the moment of placement; the stake itself does not affect it.
+        var odd = await GetCurrentOddAsync(eventId, outcome.Id, ct);
+        if (request.ExpectedOdd is { } expected && expected != odd)
+        {
+            throw new ConflictException(
+                $"The odd for '{outcome.Title}' has changed from {expected:0.00} to {odd:0.00}. Please review your bet.");
+        }
+
         if (!await users.TryDebitAsync(userId, amount, ct))
         {
             var balance = await users.GetBalanceAsync(userId, ct)
@@ -67,6 +76,7 @@ public sealed class BetService(
             EventId = eventId,
             OutcomeId = outcome.Id,
             Amount = amount,
+            Odd = odd,
             CreatedAt = timeProvider.GetUtcNow().UtcDateTime
         };
 
@@ -87,9 +97,18 @@ public sealed class BetService(
                    ?? throw NotFoundException.For(nameof(User), userId);
 
         var dto = new BetDto(
-            bet.Id, user.Id, user.Username, eventId, outcome.Id, outcome.Title, bet.Amount, null, bet.CreatedAt);
+            bet.Id, user.Id, user.Username, eventId, outcome.Id, outcome.Title, bet.Amount, bet.Odd, null, bet.CreatedAt);
 
         return new PlaceBetResponse(dto, user.Balance);
+    }
+
+    private async Task<decimal> GetCurrentOddAsync(int eventId, int outcomeId, CancellationToken ct)
+    {
+        var pools = await events.GetOutcomePoolsAsync([eventId], ct);
+        var totalPool = pools.Values.Sum(p => p.TotalAmount);
+        var outcomePool = pools.TryGetValue(outcomeId, out var pool) ? pool.TotalAmount : 0m;
+
+        return OddsCalculator.CalculateDisplayOdd(totalPool, outcomePool);
     }
 
     public async Task<IReadOnlyList<MyBetDto>> GetUserBetsAsync(int userId, CancellationToken ct = default)
@@ -106,6 +125,7 @@ public sealed class BetService(
                 b.Outcome.Title,
                 b.Event.IsClosed ? b.Event.WinningOutcomeId == b.OutcomeId : null,
                 b.Amount,
+                b.Odd,
                 b.Payout,
                 b.CreatedAt))
             .ToList();

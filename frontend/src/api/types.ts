@@ -55,6 +55,7 @@ export interface Bet {
   outcomeId: number
   outcomeTitle: string
   amount: number
+  odd: number
   payout: number | null
   createdAt: string
 }
@@ -87,16 +88,15 @@ export interface EventResolution {
   winningOutcomeId: number
   totalPool: number
   winningPool: number
-  finalOdd: number
   winnersCount: number
   totalPaidOut: number
-  refunded: boolean
 }
 
 export interface PlaceBetRequest {
   eventId: number
   outcomeId: number
   amount: number
+  expectedOdd?: number
 }
 
 export interface PlaceBetResponse {
@@ -113,6 +113,7 @@ export interface MyBet {
   outcomeTitle: string
   isWon: boolean | null
   amount: number
+  odd: number
   payout: number | null
   createdAt: string
 }

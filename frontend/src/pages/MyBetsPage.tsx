@@ -8,12 +8,11 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatMoney, timeAgo } from '@/lib/format'
+import { formatMoney, formatOdd, timeAgo } from '@/lib/format'
 
 function BetStatus({ bet }: { bet: MyBet }) {
   if (!bet.eventIsClosed) return <Badge variant="warning">Pending</Badge>
   if (bet.isWon) return <Badge variant="success">Won</Badge>
-  if (bet.payout && bet.payout > 0) return <Badge variant="secondary">Refunded</Badge>
   return <Badge variant="destructive">Lost</Badge>
 }
 
@@ -69,7 +68,7 @@ export default function MyBetsPage() {
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-medium">{bet.eventTitle}</p>
                         <p className="text-sm text-muted-foreground">
-                          {bet.outcomeTitle} · {timeAgo(bet.createdAt)}
+                          {bet.outcomeTitle} @ {formatOdd(bet.odd)} · {timeAgo(bet.createdAt)}
                         </p>
                       </div>
                       <div className="flex items-center gap-4 sm:justify-end">

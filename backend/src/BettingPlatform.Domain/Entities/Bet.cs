@@ -7,6 +7,10 @@ public class Bet
     public int EventId { get; set; }
     public int OutcomeId { get; set; }
     public decimal Amount { get; set; }
+
+    /// <summary>Odd of the outcome at the moment the bet was placed; the payout is locked to it.</summary>
+    public decimal Odd { get; set; } = 1.0m;
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     /// <summary>

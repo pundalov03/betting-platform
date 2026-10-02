@@ -16,6 +16,7 @@ public class BetConfiguration : IEntityTypeConfiguration<Bet>
 
         builder.Property(b => b.Amount).HasPrecision(18, 2);
         builder.Property(b => b.Payout).HasPrecision(18, 2);
+        builder.Property(b => b.Odd).HasPrecision(10, 2).HasDefaultValue(1.0m);
         builder.Property(b => b.CreatedAt).HasDefaultValueSql("now()");
 
         builder.HasOne(b => b.User)

@@ -1,14 +1,16 @@
 namespace BettingPlatform.Application.Betting;
 
 /// <summary>
-/// Pari-mutuel odds: every stake goes into a single pool per event and
-/// the pool is shared among those who backed the winning outcome.
+/// Odds are driven by the crowd: every stake goes into the event pool and
 ///
 ///   odd(X) = total pool of the event / total staked on outcome X
+///
+/// A bet locks the odd that is current when it is placed, and a winning bet
+/// is paid <c>amount * lockedOdd</c> regardless of how the odds move afterwards.
 /// </summary>
 public static class OddsCalculator
 {
-    /// <summary>Displayed when an outcome has no stakes yet and its odd is undefined.</summary>
+    /// <summary>Used when an outcome has no stakes yet and its odd is undefined.</summary>
     public const decimal DefaultOdd = 1.0m;
 
     public static decimal CalculateOdd(decimal totalPool, decimal outcomePool)
@@ -21,49 +23,37 @@ public static class OddsCalculator
         return totalPool / outcomePool;
     }
 
-    /// <summary>Odd rounded for presentation purposes.</summary>
+    /// <summary>
+    /// Odd rounded to two decimals. This is the value shown to players and the one a bet locks,
+    /// so what the player sees is exactly what they get.
+    /// </summary>
     public static decimal CalculateDisplayOdd(decimal totalPool, decimal outcomePool) =>
         Math.Round(CalculateOdd(totalPool, outcomePool), 2, MidpointRounding.AwayFromZero);
 
     /// <summary>
-    /// Calculates the amount credited for every stake once the event is settled.
-    /// <para>
-    /// Winning stakes receive <c>amount * finalOdd</c>; losing stakes receive zero.
-    /// Each payout is rounded down to the cent so the sum of payouts never exceeds the pool.
-    /// </para>
-    /// <para>
-    /// If nobody backed the winning outcome there is no one to distribute the pool to,
-    /// so every stake is refunded in full instead of being silently kept by the house.
-    /// </para>
+    /// Payout of every stake once the event is settled: winning stakes receive
+    /// <c>amount * lockedOdd</c> rounded to the cent, losing stakes receive zero.
     /// </summary>
     public static SettlementResult Settle(IReadOnlyCollection<Stake> stakes, int winningOutcomeId)
     {
-        var totalPool = stakes.Sum(s => s.Amount);
-        var winningPool = stakes.Where(s => s.OutcomeId == winningOutcomeId).Sum(s => s.Amount);
-
-        if (winningPool == 0m)
-        {
-            var refunds = stakes.ToDictionary(s => s.BetId, s => s.Amount);
-            return new SettlementResult(totalPool, winningPool, DefaultOdd, refunds, IsRefund: stakes.Count > 0);
-        }
-
-        var finalOdd = CalculateOdd(totalPool, winningPool);
-
         var payouts = stakes.ToDictionary(
             s => s.BetId,
             s => s.OutcomeId == winningOutcomeId
-                ? Math.Round(s.Amount * finalOdd, 2, MidpointRounding.ToZero)
+                ? Math.Round(s.Amount * s.Odd, 2, MidpointRounding.AwayFromZero)
                 : 0m);
 
-        return new SettlementResult(totalPool, winningPool, finalOdd, payouts, IsRefund: false);
+        return new SettlementResult(
+            TotalPool: stakes.Sum(s => s.Amount),
+            WinningPool: stakes.Where(s => s.OutcomeId == winningOutcomeId).Sum(s => s.Amount),
+            TotalPaidOut: payouts.Values.Sum(),
+            PayoutsByBetId: payouts);
     }
 }
 
-public readonly record struct Stake(int BetId, int OutcomeId, decimal Amount);
+public readonly record struct Stake(int BetId, int OutcomeId, decimal Amount, decimal Odd);
 
 public sealed record SettlementResult(
     decimal TotalPool,
     decimal WinningPool,
-    decimal FinalOdd,
-    IReadOnlyDictionary<int, decimal> PayoutsByBetId,
-    bool IsRefund);
+    decimal TotalPaidOut,
+    IReadOnlyDictionary<int, decimal> PayoutsByBetId);

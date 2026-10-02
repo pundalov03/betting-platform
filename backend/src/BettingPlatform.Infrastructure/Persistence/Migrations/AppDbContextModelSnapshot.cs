@@ -43,6 +43,12 @@ namespace BettingPlatform.Infrastructure.Persistence.Migrations
                     b.Property<int>("EventId")
                         .HasColumnType("integer");
 
+                    b.Property<decimal>("Odd")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasDefaultValue(1.0m);
+
                     b.Property<int>("OutcomeId")
                         .HasColumnType("integer");
 

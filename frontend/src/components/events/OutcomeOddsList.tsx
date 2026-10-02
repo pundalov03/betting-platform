@@ -10,7 +10,7 @@ interface OutcomeOddsListProps {
   compact?: boolean
 }
 
-/** Outcomes with their share of the pool rendered as a bar and the live pari-mutuel odd. */
+/** Outcomes with their share of the pool rendered as a bar and the live odd. */
 export function OutcomeOddsList({ outcomes, totalPool, isClosed, compact }: OutcomeOddsListProps) {
   return (
     <ul className={cn('space-y-2', compact && 'space-y-1.5')}>

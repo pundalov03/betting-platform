@@ -38,8 +38,8 @@ export default function HomePage() {
             {user ? `Hey ${user.username}, ready to call it?` : 'Bet on anything. The crowd sets the odds.'}
           </h1>
           <p className="text-muted-foreground">
-            Every stake joins a shared pool. When an event is settled, the whole pool is split between those who
-            picked the winning outcome — the fewer who saw it coming, the bigger the payout.
+            Odds are set by the crowd: the less money is on an outcome, the higher its odd. Place a bet and the
+            current odd is locked in — win, and you get your stake times that odd.
           </p>
           {!user && (
             <div className="flex flex-wrap gap-3">

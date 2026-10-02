@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 
 const highlights = [
   { icon: Coins, text: 'Start with 10.00 BYN on the house' },
-  { icon: BarChart3, text: 'Live pari-mutuel odds driven by the crowd' },
+  { icon: BarChart3, text: 'Live odds driven by the crowd, locked when you bet' },
   { icon: ShieldCheck, text: 'One bet per event — make it count' },
 ]
 
@@ -25,7 +25,7 @@ export function AuthLayout({
         <h2 className="text-4xl font-bold leading-tight tracking-tight">
           Predict the outcome.
           <br />
-          <span className="text-primary">Share the pool.</span>
+          <span className="text-primary">Lock in the odds.</span>
         </h2>
         <p className="max-w-md text-muted-foreground">
           Bet on sports, pop culture and everyday life. Odds aren&apos;t set by a bookmaker — they move with every

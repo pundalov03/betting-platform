@@ -10,6 +10,7 @@ public sealed record BetDto(
     int OutcomeId,
     string OutcomeTitle,
     decimal Amount,
+    decimal Odd,
     decimal? Payout,
     DateTime CreatedAt);
 
@@ -22,6 +23,7 @@ public sealed record MyBetDto(
     string OutcomeTitle,
     bool? IsWon,
     decimal Amount,
+    decimal Odd,
     decimal? Payout,
     DateTime CreatedAt);
 
@@ -35,6 +37,13 @@ public sealed record PlaceBetRequest
 
     [Required, Range(typeof(decimal), "0.01", "1000000", ErrorMessage = "Amount must be between 0.01 and 1,000,000.")]
     public decimal? Amount { get; init; }
+
+    /// <summary>
+    /// Odd the player saw when submitting. If it no longer matches the current odd the bet is
+    /// rejected, so nobody gets locked into an odd they did not agree to.
+    /// </summary>
+    [Range(typeof(decimal), "1", "1000000")]
+    public decimal? ExpectedOdd { get; init; }
 }
 
 public sealed record PlaceBetResponse(BetDto Bet, decimal Balance);
