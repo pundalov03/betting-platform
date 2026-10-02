@@ -1,0 +1,10 @@
+**/bin/
+**/obj/
+**/TestResults/
+**/*.user
+.vs/
+.idea/
+.config/
+tests/
+Dockerfile
+.dockerignore

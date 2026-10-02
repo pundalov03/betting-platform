@@ -41,12 +41,15 @@ await using (var scope = app.Services.CreateAsyncScope())
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
 {
     app.UseSwagger();
     app.UseSwaggerUI(options => options.DocumentTitle = "Betting Platform API");
 }
-else
+
+// Behind a reverse proxy TLS is terminated before the request reaches the API,
+// so redirecting to HTTPS here would only cause redirect loops.
+if (!app.Environment.IsDevelopment() && !app.Configuration.GetValue<bool>("ReverseProxy:TerminatesTls"))
 {
     app.UseHsts();
     app.UseHttpsRedirection();

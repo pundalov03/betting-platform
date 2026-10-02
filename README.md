@@ -32,7 +32,7 @@ bookmaker — they are derived from the money staked on each outcome and change 
 │       ├── components/   # ui/ primitives, layout, events, admin
 │       ├── pages/        # Route-level pages
 │       └── lib/          # Formatting, session storage, helpers
-└── docker-compose.yml    # PostgreSQL for local development
+└── docker-compose.yml    # Full stack: PostgreSQL + API + nginx-served frontend
 ```
 
 Dependencies point inwards: `Api → Infrastructure → Application → Domain`. Controllers are thin and delegate to
@@ -40,7 +40,46 @@ application services; services depend only on repository and security abstractio
 
 ---
 
-## Prerequisites
+## Quick start (Docker)
+
+The whole stack — PostgreSQL, API and frontend — runs with a single command:
+
+```bash
+docker compose up --build
+```
+
+| Service  | URL                                  |
+|----------|--------------------------------------|
+| Web app  | http://localhost:8080                |
+| API      | http://localhost:5080                |
+| Swagger  | http://localhost:5080/swagger        |
+| Database | `localhost:5433` (bound to 127.0.0.1) |
+
+Sign in as `admin` / `Admin123!` to manage events. The frontend container is nginx serving the production build and
+proxying `/api` to the API container; data is kept in the `pgdata` volume.
+
+Settings can be overridden with environment variables or a `.env` file next to `docker-compose.yml`:
+
+| Variable                                   | Default                         |
+|--------------------------------------------|---------------------------------|
+| `WEB_PORT` / `API_PORT` / `POSTGRES_PORT`  | `8080` / `5080` / `5433`        |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD`      | `postgres` / `postgres`         |
+| `JWT_SECRET`                               | development placeholder — **set it for any shared deployment** |
+| `ADMIN_USERNAME` / `ADMIN_EMAIL` / `ADMIN_PASSWORD` | `admin` / `admin@betting.local` / `Admin123!` |
+| `SEED_DEMO_DATA`                           | `true`                          |
+| `SWAGGER_ENABLED`                          | `true`                          |
+
+Useful commands:
+
+```bash
+docker compose down        # stop
+docker compose down -v     # stop and wipe the database
+docker compose logs -f api # follow API logs
+```
+
+---
+
+## Prerequisites (local development)
 
 - [.NET SDK 8.0](https://dotnet.microsoft.com/download)
 - [Node.js 20.19+](https://nodejs.org/) (22 LTS or newer recommended) and npm
@@ -52,15 +91,15 @@ application services; services depend only on repository and security abstractio
 
 ### 1. Database
 
-Using Docker:
+Using Docker (database only):
 
 ```bash
-docker compose up -d
+docker compose up -d postgres
 ```
 
-This starts PostgreSQL 17 on `localhost:5432` with database `betting_platform`, user `postgres`, password
-`postgres`. If port 5432 is already taken, run `POSTGRES_PORT=5433 docker compose up -d` and adjust the connection
-string below.
+This starts PostgreSQL 17 on `localhost:5433` with database `betting_platform`, user `postgres`, password
+`postgres`. Point the API at it by changing `Port=5432` to `Port=5433` in `appsettings.Development.json`, or by
+setting `ConnectionStrings__Default`.
 
 Using a local PostgreSQL installation: make sure a `postgres` user exists with the password configured in
 `backend/src/BettingPlatform.Api/appsettings.Development.json` (or change the connection string). The database
@@ -119,6 +158,8 @@ environment variables (`__` as the section separator).
 | `Seed:DemoData`               | Insert demo events into an empty database           | `Seed__DemoData=true`                              |
 | `Seed:Admin:*`                | Admin account created on startup if missing         | `Seed__Admin__Email=...`, `Seed__Admin__Password=...` |
 | `Cors:AllowedOrigins`         | Origins allowed to call the API directly            | `Cors__AllowedOrigins__0=https://app.example.com`  |
+| `Swagger:Enabled`             | Expose Swagger outside Development                  | `Swagger__Enabled=true`                            |
+| `ReverseProxy:TerminatesTls`  | Skip HTTPS redirection/HSTS when TLS ends at a proxy | `ReverseProxy__TerminatesTls=true`                |
 
 > The JWT secret and admin password in `appsettings.Development.json` are for local development only. Provide real
 > values through environment variables or a secret store in any other environment.
