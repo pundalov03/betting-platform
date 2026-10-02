@@ -121,7 +121,41 @@ On startup the API applies pending EF Core migrations and seeds:
 
 - an administrator account (Development only, see `Seed:Admin` in `appsettings.Development.json`):
   login `admin` / `admin@betting.local`, password `Admin123!`
-- a few demo events (Development only, `Seed:DemoData`)
+- demo data (Development and Docker, `Seed:DemoData`) — see [Demo data](#demo-data)
+
+### Demo data
+
+When `Seed:DemoData` is enabled and the database has no events, the API creates 12 players, 11 events
+(3 settled, 8 live) with bets and comments. Bets are replayed against the real rules: every player starts with
+10.00 BYN, stakes are debited, and settled events are paid out with the same odds calculator the API uses.
+
+All demo players share the password **`Demo123!`**:
+
+| Login (username) | Email                |
+|------------------|----------------------|
+| `alex`           | `alex@demo.local`    |
+| `maria`          | `maria@demo.local`   |
+| `dmitry`         | `dmitry@demo.local`  |
+| `olga`           | `olga@demo.local`    |
+| `ivan`           | `ivan@demo.local`    |
+| `katya`          | `katya@demo.local`   |
+| `sergey`         | `sergey@demo.local`  |
+| `anna`           | `anna@demo.local`    |
+| `pavel`          | `pavel@demo.local`   |
+| `elena`          | `elena@demo.local`   |
+| `nikita`         | `nikita@demo.local`  |
+| `vera`           | `vera@demo.local`    |
+
+Scenarios worth looking at:
+
+- **Champions League Final** — pool 14 BYN: Real Madrid 7 → 2.00×, Arsenal 0.5 → 28.00×.
+- **Best Picture** — *Documentary* has no bets, so it shows the 1.00× fallback.
+- **Season opener** (settled) — Dinamo won at 3.00×: `alex` staked 3 and received 9.
+- **First snow** (settled) — nobody backed the winner, every stake was refunded.
+- **Rain this Saturday** — no bets at all, every outcome at 1.00×.
+
+Demo data is only inserted into an empty database. To regenerate it with Docker run `docker compose down -v`
+followed by `docker compose up --build`.
 
 ### 3. Frontend
 

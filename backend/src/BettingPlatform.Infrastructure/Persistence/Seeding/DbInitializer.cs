@@ -11,6 +11,7 @@ public sealed class DbInitializer(
     AppDbContext db,
     IPasswordHasher passwordHasher,
     IOptions<SeedOptions> options,
+    DemoDataSeeder demoDataSeeder,
     ILogger<DbInitializer> logger)
 {
     private readonly SeedOptions _options = options.Value;
@@ -26,7 +27,7 @@ public sealed class DbInitializer(
 
         if (_options.DemoData)
         {
-            await SeedDemoEventsAsync(ct);
+            await demoDataSeeder.SeedAsync(ct);
         }
     }
 
@@ -56,43 +57,4 @@ public sealed class DbInitializer(
         await db.SaveChangesAsync(ct);
         logger.LogInformation("Seeded administrator account {Email}", email);
     }
-
-    private async Task SeedDemoEventsAsync(CancellationToken ct)
-    {
-        if (await db.Events.AnyAsync(ct))
-        {
-            return;
-        }
-
-        var events = new[]
-        {
-            CreateEvent(
-                "Champions League Final: who lifts the trophy?",
-                "Pick the winner of this season's final. Extra time and penalties count.",
-                "Home side", "Away side"),
-            CreateEvent(
-                "Will it snow in Minsk on New Year's Eve?",
-                "Resolved by the official weather service report for December 31st.",
-                "Yes", "No"),
-            CreateEvent(
-                "Total goals in the Belarusian Premier League derby",
-                "Number of goals scored in regular time.",
-                "0-1", "2-3", "4 or more"),
-            CreateEvent(
-                "Best Picture at the next Academy Awards",
-                "Which type of film takes the main prize?",
-                "Drama", "Comedy", "Animated", "Documentary")
-        };
-
-        db.Events.AddRange(events);
-        await db.SaveChangesAsync(ct);
-        logger.LogInformation("Seeded {Count} demo events", events.Length);
-    }
-
-    private static Event CreateEvent(string title, string description, params string[] outcomes) => new()
-    {
-        Title = title,
-        Description = description,
-        Outcomes = outcomes.Select(o => new Outcome { Title = o }).ToList()
-    };
 }
