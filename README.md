@@ -150,12 +150,12 @@ Scenarios worth looking at:
 
 - **Champions League Final** — pool 14 BYN: Real Madrid 7 → 2.00×, Arsenal 0.5 → 28.00×. A 10 BYN bet on
   Arsenal now locks 28.00× and pays 280 BYN if Arsenal wins. Every bet in the list shows the odd it locked.
-- **Best Picture** — *Documentary* has no bets, so it shows the 1.00× fallback.
+- **Best Picture** — *Documentary* has no bets, so it shows the 1.10× minimum.
 - **Season opener** (settled) — `olga` bet 1 BYN on Dinamo at 3.00× and received 3.00; `alex` bet earlier,
-  when Dinamo had no stakes yet, so his bet locked 1.00× and he only got his 3 BYN back.
+  when Dinamo had no stakes yet, so his bet locked the 1.10× minimum and he got 3.30.
 - **New iPhone** (settled) — `anna` locked 2.50× and turned 3 BYN into 7.50.
 - **First snow** (settled) — nobody backed the winner, so every bet was lost.
-- **Rain this Saturday** — no bets at all, every outcome at 1.00×.
+- **Rain this Saturday** — no bets at all, every outcome at 1.10×.
 
 Demo data is only inserted into an empty database. To regenerate it with Docker run `docker compose down -v`
 followed by `docker compose up --build`.
@@ -246,7 +246,8 @@ dotnet ef database update      -p src/BettingPlatform.Infrastructure -s src/Bett
 odd(X) = total amount staked on the event / total amount staked on outcome X
 ```
 
-The odd is rounded to two decimals. If an outcome has no stakes yet, its odd is **1.00** to avoid division by zero.
+The odd is rounded to two decimals and never goes below **1.10×**. The same minimum applies when an outcome has
+no stakes yet (avoids division by zero), so every winning bet earns at least 10%.
 
 ### Locked odds
 

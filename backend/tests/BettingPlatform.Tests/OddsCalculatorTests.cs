@@ -6,8 +6,8 @@ public class OddsCalculatorTests
 {
     [Theory]
     [InlineData(100, 25, 4.0)]
-    [InlineData(100, 100, 1.0)]
     [InlineData(30, 10, 3.0)]
+    [InlineData(11, 10, 1.1)]
     public void CalculateOdd_DividesTotalPoolByOutcomePool(decimal total, decimal outcome, decimal expected)
     {
         Assert.Equal(expected, OddsCalculator.CalculateOdd(total, outcome));
@@ -16,9 +16,17 @@ public class OddsCalculatorTests
     [Theory]
     [InlineData(0, 0)]
     [InlineData(50, 0)]
-    public void CalculateOdd_ReturnsDefault_WhenOutcomeHasNoStakes(decimal total, decimal outcome)
+    public void CalculateOdd_ReturnsMinimum_WhenOutcomeHasNoStakes(decimal total, decimal outcome)
     {
-        Assert.Equal(OddsCalculator.DefaultOdd, OddsCalculator.CalculateOdd(total, outcome));
+        Assert.Equal(OddsCalculator.MinimumOdd, OddsCalculator.CalculateOdd(total, outcome));
+    }
+
+    [Theory]
+    [InlineData(100, 100)]
+    [InlineData(10, 9.5)]
+    public void CalculateOdd_NeverGoesBelowMinimum(decimal total, decimal outcome)
+    {
+        Assert.Equal(1.10m, OddsCalculator.CalculateOdd(total, outcome));
     }
 
     [Fact]

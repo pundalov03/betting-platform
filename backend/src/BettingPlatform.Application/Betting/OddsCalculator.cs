@@ -10,17 +10,20 @@ namespace BettingPlatform.Application.Betting;
 /// </summary>
 public static class OddsCalculator
 {
-    /// <summary>Used when an outcome has no stakes yet and its odd is undefined.</summary>
-    public const decimal DefaultOdd = 1.0m;
+    /// <summary>
+    /// Floor for every odd. It also applies when an outcome has no stakes yet and the formula
+    /// is undefined, so even the first bet on an outcome (or a bet on a heavy favourite) can win something.
+    /// </summary>
+    public const decimal MinimumOdd = 1.10m;
 
     public static decimal CalculateOdd(decimal totalPool, decimal outcomePool)
     {
         if (outcomePool <= 0m || totalPool <= 0m)
         {
-            return DefaultOdd;
+            return MinimumOdd;
         }
 
-        return totalPool / outcomePool;
+        return Math.Max(MinimumOdd, totalPool / outcomePool);
     }
 
     /// <summary>

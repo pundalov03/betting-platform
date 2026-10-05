@@ -134,7 +134,7 @@ public sealed class DemoDataSeeder(AppDbContext db, IPasswordHasher passwordHash
                 new("elena", "Animated", 1m),
                 new("vera", "Comedy", 2m)
             ],
-            [new("vera", "Documentary has no bets yet, so its odd is still 1.00.")]),
+            [new("vera", "Documentary has no bets yet, so it sits at the 1.10 minimum.")]),
 
         new("Who will win the Formula 1 Drivers' Championship?",
             "Final standings after the last race of the season.",
