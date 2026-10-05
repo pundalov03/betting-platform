@@ -77,7 +77,7 @@ export function ResolveEventDialog({ event }: { event: EventSummary }) {
               type="button"
               onClick={() => setWinnerId(outcome.id)}
               className={cn(
-                'flex w-full items-center justify-between rounded-lg border px-4 py-3 text-left text-sm transition-colors hover:bg-secondary',
+                'flex w-full cursor-pointer items-center justify-between rounded-lg border px-4 py-3 text-left text-sm transition-colors hover:border-primary/40 hover:bg-secondary',
                 winnerId === outcome.id && 'border-primary bg-accent hover:bg-accent',
               )}
             >

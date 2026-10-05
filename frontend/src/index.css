@@ -94,6 +94,19 @@
     color-scheme: dark;
   }
 
+  /* Tailwind v4 leaves buttons with the default cursor; everything clickable gets a pointer. */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab'],
+  [role='menuitem']:not([data-disabled]),
+  label:has(> input[type='radio']),
+  label:has(> span > input[type='radio']),
+  input[type='radio'],
+  input[type='checkbox'],
+  select {
+    cursor: pointer;
+  }
+
   body {
     @apply bg-background text-foreground antialiased;
     font-feature-settings: 'cv11', 'ss01';

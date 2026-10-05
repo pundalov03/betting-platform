@@ -35,7 +35,7 @@ function DropdownMenuItem({
     <DropdownMenuPrimitive.Item
       data-slot="dropdown-menu-item"
       className={cn(
-        "relative flex cursor-default select-none items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none [&_svg:not([class*='size-'])]:size-4",
+        "relative flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none transition-colors [&_svg:not([class*='size-'])]:size-4",
         'focus:bg-secondary data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
         variant === 'destructive' && 'text-destructive focus:bg-destructive/10',
         className,

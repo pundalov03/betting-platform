@@ -116,7 +116,7 @@ function BetForm({ event, balance }: { event: EventDetails; balance: number }) {
           <label
             key={outcome.id}
             className={cn(
-              'flex cursor-pointer items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors hover:bg-secondary',
+              'flex cursor-pointer items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors hover:border-primary/40 hover:bg-secondary',
               outcomeId === outcome.id && 'border-primary bg-accent hover:bg-accent',
             )}
           >

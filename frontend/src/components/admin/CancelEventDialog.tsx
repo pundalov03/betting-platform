@@ -43,7 +43,11 @@ export function CancelEventDialog({ event }: { event: EventSummary }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="outline" className="text-destructive hover:text-destructive">
+        <Button
+          size="sm"
+          variant="outline"
+          className="text-destructive hover:border-destructive/50 hover:bg-destructive/10 hover:text-destructive"
+        >
           <Ban /> Cancel
         </Button>
       </DialogTrigger>
