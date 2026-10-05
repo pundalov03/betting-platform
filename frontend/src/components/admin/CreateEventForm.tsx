@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { getErrorMessage } from '@/api/client'
 import { eventsApi } from '@/api/endpoints'
 import { queryKeys } from '@/api/queries'
+import { Hint } from '@/components/common/Hint'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -30,6 +31,15 @@ export function CreateEventForm() {
 
   const filledOutcomes = form.outcomes.map((o) => o.trim()).filter(Boolean)
   const hasDuplicates = new Set(filledOutcomes.map((o) => o.toLowerCase())).size !== filledOutcomes.length
+
+  const publishBlockedReason =
+    form.title.trim().length < 3
+      ? 'Enter a title of at least 3 characters'
+      : filledOutcomes.length < 2
+        ? 'Fill in at least two outcomes'
+        : hasDuplicates
+          ? 'Outcomes must be unique'
+          : null
 
   function updateOutcome(index: number, value: string) {
     setForm((f) => ({ ...f, outcomes: f.outcomes.map((o, i) => (i === index ? value : o)) }))
@@ -103,35 +113,57 @@ export function CreateEventForm() {
                     value={outcome}
                     onChange={(e) => updateOutcome(index, e.target.value)}
                   />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Remove outcome"
+                  <Hint
+                    content={
+                      form.outcomes.length <= 2 ? 'An event needs at least two outcomes' : 'Remove this outcome'
+                    }
                     disabled={form.outcomes.length <= 2}
-                    onClick={() => removeOutcome(index)}
                   >
-                    <Trash2 />
-                  </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Remove outcome"
+                      disabled={form.outcomes.length <= 2}
+                      onClick={() => removeOutcome(index)}
+                    >
+                      <Trash2 />
+                    </Button>
+                  </Hint>
                 </div>
               ))}
             </div>
             {hasDuplicates && <p className="text-sm text-destructive">Outcomes must be unique.</p>}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
+            <Hint
+              content={
+                form.outcomes.length >= MAX_OUTCOMES
+                  ? `An event can have at most ${MAX_OUTCOMES} outcomes`
+                  : 'Add another possible outcome'
+              }
               disabled={form.outcomes.length >= MAX_OUTCOMES}
-              onClick={() => setForm((f) => ({ ...f, outcomes: [...f.outcomes, ''] }))}
             >
-              <Plus /> Add outcome
-            </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={form.outcomes.length >= MAX_OUTCOMES}
+                onClick={() => setForm((f) => ({ ...f, outcomes: [...f.outcomes, ''] }))}
+              >
+                <Plus /> Add outcome
+              </Button>
+            </Hint>
           </div>
 
-          <Button type="submit" className="w-full" disabled={createEvent.isPending}>
-            {createEvent.isPending && <Loader2 className="animate-spin" />}
-            Publish event
-          </Button>
+          <Hint
+            content={publishBlockedReason ?? 'Publish the event so players can start betting'}
+            disabled={!!publishBlockedReason}
+            className="w-full"
+          >
+            <Button type="submit" className="w-full" disabled={createEvent.isPending || !!publishBlockedReason}>
+              {createEvent.isPending && <Loader2 className="animate-spin" />}
+              Publish event
+            </Button>
+          </Hint>
         </form>
       </CardContent>
     </Card>

@@ -6,6 +6,7 @@ import { getErrorMessage } from '@/api/client'
 import { eventsApi } from '@/api/endpoints'
 import { queryKeys } from '@/api/queries'
 import type { EventResolution, EventSummary } from '@/api/types'
+import { Hint } from '@/components/common/Hint'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -56,11 +57,13 @@ export function ResolveEventDialog({ event }: { event: EventSummary }) {
         if (!value) setWinnerId(null)
       }}
     >
-      <DialogTrigger asChild>
-        <Button size="sm">
-          <Gavel /> Resolve
-        </Button>
-      </DialogTrigger>
+      <Hint content="Choose the winning outcome and pay out the winning bets">
+        <DialogTrigger asChild>
+          <Button size="sm">
+            <Gavel /> Resolve
+          </Button>
+        </DialogTrigger>
+      </Hint>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Resolve event</DialogTitle>
@@ -111,10 +114,12 @@ export function ResolveEventDialog({ event }: { event: EventSummary }) {
           <Button variant="outline" onClick={() => setOpen(false)}>
             Cancel
           </Button>
-          <Button disabled={!selected || resolve.isPending} onClick={() => selected && resolve.mutate(selected.id)}>
-            {resolve.isPending && <Loader2 className="animate-spin" />}
-            Confirm result
-          </Button>
+          <Hint content={!selected ? 'Choose the winning outcome first' : undefined} disabled={!selected}>
+            <Button disabled={!selected || resolve.isPending} onClick={() => selected && resolve.mutate(selected.id)}>
+              {resolve.isPending && <Loader2 className="animate-spin" />}
+              Confirm result
+            </Button>
+          </Hint>
         </DialogFooter>
       </DialogContent>
     </Dialog>

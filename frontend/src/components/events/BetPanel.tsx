@@ -8,6 +8,7 @@ import { betsApi } from '@/api/endpoints'
 import { queryKeys } from '@/api/queries'
 import type { EventDetails } from '@/api/types'
 import { useAuth } from '@/auth/auth-context'
+import { Hint } from '@/components/common/Hint'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -73,6 +74,14 @@ function BetForm({ event, balance }: { event: EventDetails; balance: number }) {
   const selected = event.outcomes.find((o) => o.id === outcomeId)
   const odd = selected?.odd ?? null
   const exceedsBalance = validStake && stake > balance
+
+  const blockedReason = !selected
+    ? 'Pick an outcome first'
+    : !validStake
+      ? 'Enter a stake greater than 0'
+      : exceedsBalance
+        ? `The stake exceeds your balance of ${formatMoney(balance)}`
+        : null
 
   const placeBet = useMutation({
     mutationFn: betsApi.place,
@@ -154,29 +163,44 @@ function BetForm({ event, balance }: { event: EventDetails; balance: number }) {
           onChange={(e) => setAmount(e.target.value)}
         />
         <div className="flex gap-2">
-          {QUICK_AMOUNTS.map((value) => (
+          {QUICK_AMOUNTS.map((value) => {
+            const tooMuch = value > balance
+            return (
+              <Hint
+                key={value}
+                content={tooMuch ? `Not enough balance — you have ${formatMoney(balance)}` : `Stake ${formatMoney(value)}`}
+                disabled={tooMuch}
+                className="flex-1"
+              >
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="w-full"
+                  disabled={tooMuch}
+                  onClick={() => setAmount(value.toFixed(2))}
+                >
+                  {value}
+                </Button>
+              </Hint>
+            )
+          })}
+          <Hint
+            content={balance > 0 ? `Stake your whole balance (${formatMoney(balance)})` : 'Your balance is empty'}
+            disabled={balance <= 0}
+            className="flex-1"
+          >
             <Button
-              key={value}
               type="button"
               variant="outline"
               size="sm"
-              className="flex-1"
-              disabled={value > balance}
-              onClick={() => setAmount(value.toFixed(2))}
+              className="w-full"
+              disabled={balance <= 0}
+              onClick={() => setAmount(balance.toFixed(2))}
             >
-              {value}
+              Max
             </Button>
-          ))}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="flex-1"
-            disabled={balance <= 0}
-            onClick={() => setAmount(balance.toFixed(2))}
-          >
-            Max
-          </Button>
+          </Hint>
         </div>
         {exceedsBalance && <p className="text-sm text-destructive">The stake exceeds your balance.</p>}
       </div>
@@ -194,15 +218,12 @@ function BetForm({ event, balance }: { event: EventDetails; balance: number }) {
         </div>
       </div>
 
-      <Button
-        type="submit"
-        size="lg"
-        className="w-full"
-        disabled={placeBet.isPending || !selected || !validStake || exceedsBalance}
-      >
-        {placeBet.isPending && <Loader2 className="animate-spin" />}
-        Place bet
-      </Button>
+      <Hint content={blockedReason ?? 'Your odd is locked the moment you place the bet'} disabled={!!blockedReason} className="w-full">
+        <Button type="submit" size="lg" className="w-full" disabled={placeBet.isPending || !!blockedReason}>
+          {placeBet.isPending && <Loader2 className="animate-spin" />}
+          Place bet
+        </Button>
+      </Hint>
       <p className="text-center text-xs text-muted-foreground">Only one bet per event is allowed.</p>
     </form>
   )

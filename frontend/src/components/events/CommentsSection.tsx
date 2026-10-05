@@ -8,6 +8,7 @@ import { eventsApi } from '@/api/endpoints'
 import { queryKeys } from '@/api/queries'
 import type { Comment, EventDetails } from '@/api/types'
 import { useAuth } from '@/auth/auth-context'
+import { Hint } from '@/components/common/Hint'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Textarea } from '@/components/ui/textarea'
@@ -63,10 +64,15 @@ export function CommentsSection({ eventId, comments }: { eventId: number; commen
               <span className="text-xs text-muted-foreground">
                 {text.length}/{MAX_LENGTH}
               </span>
-              <Button type="submit" size="sm" disabled={!text.trim() || addComment.isPending}>
-                {addComment.isPending ? <Loader2 className="animate-spin" /> : <Send />}
-                Post
-              </Button>
+              <Hint
+                content={!text.trim() ? 'Write something first' : 'Post comment (Ctrl+Enter)'}
+                disabled={!text.trim()}
+              >
+                <Button type="submit" size="sm" disabled={!text.trim() || addComment.isPending}>
+                  {addComment.isPending ? <Loader2 className="animate-spin" /> : <Send />}
+                  Post
+                </Button>
+              </Hint>
             </div>
           </form>
         ) : (

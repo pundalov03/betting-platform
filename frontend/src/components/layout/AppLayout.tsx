@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/auth/auth-context'
+import { Hint } from '@/components/common/Hint'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -78,37 +79,47 @@ function UserMenu() {
         <Button variant="ghost" size="sm" onClick={() => navigate('/login')}>
           Sign in
         </Button>
-        <Button size="sm" onClick={() => navigate('/register')}>
-          Get 10 BYN
-        </Button>
+        <Hint content="Create an account and get a 10.00 BYN starting balance" side="bottom">
+          <Button size="sm" onClick={() => navigate('/register')}>
+            Get 10 BYN
+          </Button>
+        </Hint>
       </div>
     )
   }
 
+  // Admins can't bet, so a balance would only be noise for them.
+  const showBalance = user.role !== 'Admin'
+
   return (
     <div className="flex items-center gap-2">
-      <div
-        className="hidden items-center gap-2 rounded-full border bg-card px-3 py-1 text-sm font-semibold tabular-nums shadow-xs sm:flex"
-        title="Current balance"
-      >
-        <Wallet className="size-4 text-primary" />
-        {formatMoney(user.balance)}
-      </div>
+      {showBalance && (
+        <Hint content="Your current balance" side="bottom">
+          <div className="hidden items-center gap-2 rounded-full border bg-card px-3 py-1 text-sm font-semibold tabular-nums shadow-xs sm:flex">
+            <Wallet className="size-4 text-primary" />
+            {formatMoney(user.balance)}
+          </div>
+        </Hint>
+      )}
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="icon" className="rounded-full" aria-label="Account menu">
-            <UserRound />
-          </Button>
-        </DropdownMenuTrigger>
+        <Hint content="Account" side="bottom">
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="icon" className="rounded-full" aria-label="Account menu">
+              <UserRound />
+            </Button>
+          </DropdownMenuTrigger>
+        </Hint>
         <DropdownMenuContent align="end">
           <DropdownMenuLabel>
             <div className="font-semibold">{user.username}</div>
             <div className="text-xs font-normal text-muted-foreground">{user.email}</div>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <DropdownMenuItem disabled className="sm:hidden">
-            <Wallet /> {formatMoney(user.balance)}
-          </DropdownMenuItem>
+          {showBalance && (
+            <DropdownMenuItem disabled className="sm:hidden">
+              <Wallet /> {formatMoney(user.balance)}
+            </DropdownMenuItem>
+          )}
           {user.role === 'Admin' ? (
             <DropdownMenuItem onSelect={() => navigate('/admin')}>
               <LayoutDashboard /> Admin dashboard
@@ -145,9 +156,11 @@ export function AppLayout() {
           <Logo />
           <NavItems className="hidden md:flex" />
           <div className="ml-auto flex items-center gap-2">
-            <Button variant="ghost" size="icon" onClick={toggle} aria-label="Toggle theme">
-              {theme === 'dark' ? <Sun /> : <Moon />}
-            </Button>
+            <Hint content={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} side="bottom">
+              <Button variant="ghost" size="icon" onClick={toggle} aria-label="Toggle theme">
+                {theme === 'dark' ? <Sun /> : <Moon />}
+              </Button>
+            </Hint>
             <UserMenu />
           </div>
         </div>

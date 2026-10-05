@@ -6,6 +6,7 @@ import { getErrorMessage } from '@/api/client'
 import { eventsApi } from '@/api/endpoints'
 import { queryKeys } from '@/api/queries'
 import type { EventSummary } from '@/api/types'
+import { Hint } from '@/components/common/Hint'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -42,11 +43,13 @@ export function AddOutcomeDialog({ event }: { event: EventSummary }) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button size="sm" variant="outline">
-          <Plus /> Outcome
-        </Button>
-      </DialogTrigger>
+      <Hint content="Add another possible outcome to this event">
+        <DialogTrigger asChild>
+          <Button size="sm" variant="outline">
+            <Plus /> Outcome
+          </Button>
+        </DialogTrigger>
+      </Hint>
       <DialogContent>
         <form onSubmit={handleSubmit} className="grid gap-4">
           <DialogHeader>
@@ -68,10 +71,12 @@ export function AddOutcomeDialog({ event }: { event: EventSummary }) {
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={!title.trim() || addOutcome.isPending}>
-              {addOutcome.isPending && <Loader2 className="animate-spin" />}
-              Add
-            </Button>
+            <Hint content={!title.trim() ? 'Enter the outcome title first' : undefined} disabled={!title.trim()}>
+              <Button type="submit" disabled={!title.trim() || addOutcome.isPending}>
+                {addOutcome.isPending && <Loader2 className="animate-spin" />}
+                Add
+              </Button>
+            </Hint>
           </DialogFooter>
         </form>
       </DialogContent>

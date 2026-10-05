@@ -6,6 +6,7 @@ import { getErrorMessage } from '@/api/client'
 import { eventsApi } from '@/api/endpoints'
 import { queryKeys } from '@/api/queries'
 import type { EventSummary } from '@/api/types'
+import { Hint } from '@/components/common/Hint'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -42,15 +43,23 @@ export function CancelEventDialog({ event }: { event: EventSummary }) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button
-          size="sm"
-          variant="outline"
-          className="text-destructive hover:border-destructive/50 hover:bg-destructive/10 hover:text-destructive"
-        >
-          <Ban /> Cancel
-        </Button>
-      </DialogTrigger>
+      <Hint
+        content={
+          event.betsCount > 0
+            ? `Close without a winner and refund all ${event.betsCount} bet${event.betsCount === 1 ? '' : 's'}`
+            : 'Close without a winner (no bets to refund)'
+        }
+      >
+        <DialogTrigger asChild>
+          <Button
+            size="sm"
+            variant="outline"
+            className="text-destructive hover:border-destructive/50 hover:bg-destructive/10 hover:text-destructive"
+          >
+            <Ban /> Cancel
+          </Button>
+        </DialogTrigger>
+      </Hint>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Cancel event?</DialogTitle>
