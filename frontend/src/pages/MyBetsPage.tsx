@@ -12,6 +12,7 @@ import { formatMoney, formatOdd, timeAgo } from '@/lib/format'
 
 function BetStatus({ bet }: { bet: MyBet }) {
   if (!bet.eventIsClosed) return <Badge variant="warning">Pending</Badge>
+  if (bet.eventIsCancelled) return <Badge variant="secondary">Refunded</Badge>
   if (bet.isWon) return <Badge variant="success">Won</Badge>
   return <Badge variant="destructive">Lost</Badge>
 }

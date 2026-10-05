@@ -134,18 +134,38 @@ public sealed class EventService(
             settlement.TotalPaidOut);
     }
 
-    public async Task DeleteEventAsync(int id, CancellationToken ct = default)
+    public async Task<EventCancellationDto> CancelEventAsync(int id, CancellationToken ct = default)
     {
-        var @event = await events.GetWithOutcomesAsync(id, ct)
-                     ?? throw NotFoundException.For(nameof(Event), id);
+        await GetOpenEventAsync(id, ct);
 
-        if (await events.HasBetsAsync(id, ct))
+        await using var transaction = await unitOfWork.BeginTransactionAsync(ct);
+
+        // Same locking as resolution: waits for in-flight bets, so every accepted stake is refunded.
+        var cancelled = await events.TryCancelAsync(id, timeProvider.GetUtcNow().UtcDateTime, ct);
+        if (!cancelled)
         {
-            throw new ConflictException("Events that already have bets cannot be deleted.");
+            throw new ConflictException("This event is already closed.");
         }
 
-        events.Remove(@event);
+        var eventBets = await bets.GetByEventForUpdateAsync(id, ct);
+        foreach (var bet in eventBets)
+        {
+            bet.Payout = bet.Amount;
+        }
+
+        var refundsByUser = eventBets
+            .GroupBy(b => b.UserId)
+            .Select(g => (UserId: g.Key, Amount: g.Sum(b => b.Amount)));
+
+        foreach (var (userId, amount) in refundsByUser)
+        {
+            await users.CreditAsync(userId, amount, ct);
+        }
+
         await unitOfWork.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+
+        return new EventCancellationDto(id, eventBets.Count, eventBets.Sum(b => b.Amount));
     }
 
     private async Task<Event> GetOpenEventAsync(int id, CancellationToken ct)

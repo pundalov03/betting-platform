@@ -3,6 +3,7 @@ import type {
   AuthResponse,
   Comment,
   CreateEventRequest,
+  EventCancellation,
   EventDetails,
   EventResolution,
   EventStatusFilter,
@@ -32,7 +33,7 @@ export const eventsApi = {
     api.post<EventDetails>(`/events/${id}/outcomes`, { title }).then((r) => r.data),
   resolve: (id: number, winningOutcomeId: number) =>
     api.post<EventResolution>(`/events/${id}/resolve`, { winningOutcomeId }).then((r) => r.data),
-  remove: (id: number) => api.delete(`/events/${id}`),
+  cancel: (id: number) => api.post<EventCancellation>(`/events/${id}/cancel`).then((r) => r.data),
   addComment: (id: number, text: string) =>
     api.post<Comment>(`/events/${id}/comments`, { text }).then((r) => r.data),
 }

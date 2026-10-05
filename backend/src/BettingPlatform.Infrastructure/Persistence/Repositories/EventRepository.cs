@@ -39,9 +39,6 @@ public sealed class EventRepository(AppDbContext db) : IEventRepository
     public Task<bool> ExistsAsync(int id, CancellationToken ct = default) =>
         db.Events.AnyAsync(e => e.Id == id, ct);
 
-    public Task<bool> HasBetsAsync(int id, CancellationToken ct = default) =>
-        db.Bets.AnyAsync(b => b.EventId == id, ct);
-
     public async Task<IReadOnlyDictionary<int, OutcomePool>> GetOutcomePoolsAsync(
         IReadOnlyCollection<int> eventIds, CancellationToken ct = default)
     {
@@ -62,6 +59,7 @@ public sealed class EventRepository(AppDbContext db) : IEventRepository
                 e.Id,
                 e.Title,
                 e.IsClosed,
+                e.IsCancelled,
                 e.CreatedAt,
                 TotalPool = e.Bets.Sum(b => (decimal?)b.Amount) ?? 0m,
                 BetsCount = e.Bets.Count
@@ -71,7 +69,7 @@ public sealed class EventRepository(AppDbContext db) : IEventRepository
             .ThenByDescending(r => r.BetsCount)
             .ThenByDescending(r => r.CreatedAt)
             .Take(take)
-            .Select(r => new PopularEventRow(r.Id, r.Title, r.IsClosed, r.CreatedAt, r.TotalPool, r.BetsCount))
+            .Select(r => new PopularEventRow(r.Id, r.Title, r.IsClosed, r.IsCancelled, r.CreatedAt, r.TotalPool, r.BetsCount))
             .ToListAsync(ct);
 
     public async Task<bool> LockIfOpenAsync(int id, CancellationToken ct = default)
@@ -97,7 +95,17 @@ public sealed class EventRepository(AppDbContext db) : IEventRepository
         return affected == 1;
     }
 
-    public void Add(Event @event) => db.Events.Add(@event);
+    public async Task<bool> TryCancelAsync(int id, DateTime closedAt, CancellationToken ct = default)
+    {
+        var affected = await db.Events
+            .Where(e => e.Id == id && !e.IsClosed)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(e => e.IsClosed, true)
+                .SetProperty(e => e.IsCancelled, true)
+                .SetProperty(e => e.ClosedAt, closedAt), ct);
 
-    public void Remove(Event @event) => db.Events.Remove(@event);
+        return affected == 1;
+    }
+
+    public void Add(Event @event) => db.Events.Add(@event);
 }

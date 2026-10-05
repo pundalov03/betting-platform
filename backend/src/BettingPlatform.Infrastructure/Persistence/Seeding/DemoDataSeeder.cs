@@ -34,7 +34,8 @@ public sealed class DemoDataSeeder(AppDbContext db, IPasswordHasher passwordHash
         string[] Outcomes,
         BetSeed[] Bets,
         CommentSeed[]? Comments = null,
-        string? Winner = null);
+        string? Winner = null,
+        bool Cancelled = false);
 
     private static readonly EventSeed[] Events =
     [
@@ -78,6 +79,18 @@ public sealed class DemoDataSeeder(AppDbContext db, IPasswordHasher passwordHash
             ],
             [new("elena", "Nobody believed in snow. Lesson learned.")],
             Winner: "Yes"),
+
+        new("Minsk Half Marathon: will the course record fall?",
+            "Counts only if the record is broken in the official race.",
+            DaysAgo: 12,
+            ["Yes", "No"],
+            [
+                new("vera", "Yes", 1m),
+                new("alex", "No", 2m),
+                new("katya", "Yes", 1m)
+            ],
+            [new("alex", "The race was called off because of the storm, all stakes came back.")],
+            Cancelled: true),
 
         // ---- Live events ----------------------------------------------------------------
         new("Champions League Final: who lifts the trophy?",
@@ -246,6 +259,10 @@ public sealed class DemoDataSeeder(AppDbContext db, IPasswordHasher passwordHash
             {
                 Settle(@event, outcomes[seed.Winner], createdAt.AddDays(5));
             }
+            else if (seed.Cancelled)
+            {
+                Cancel(@event, createdAt.AddDays(3));
+            }
         }
 
         await db.SaveChangesAsync(ct);
@@ -278,6 +295,19 @@ public sealed class DemoDataSeeder(AppDbContext db, IPasswordHasher passwordHash
         }
 
         return result;
+    }
+
+    private static void Cancel(Event @event, DateTime closedAt)
+    {
+        foreach (var bet in @event.Bets)
+        {
+            bet.Payout = bet.Amount;
+            bet.User.Balance += bet.Amount;
+        }
+
+        @event.IsClosed = true;
+        @event.IsCancelled = true;
+        @event.ClosedAt = closedAt;
     }
 
     private static void Settle(Event @event, Outcome winner, DateTime closedAt)

@@ -40,6 +40,7 @@ export interface EventSummary {
   description: string
   createdAt: string
   isClosed: boolean
+  isCancelled: boolean
   closedAt: string | null
   winningOutcomeId: number | null
   totalPool: number
@@ -83,6 +84,12 @@ export interface CreateEventRequest {
   outcomes: string[]
 }
 
+export interface EventCancellation {
+  eventId: number
+  refundedBets: number
+  totalRefunded: number
+}
+
 export interface EventResolution {
   eventId: number
   winningOutcomeId: number
@@ -109,6 +116,7 @@ export interface MyBet {
   eventId: number
   eventTitle: string
   eventIsClosed: boolean
+  eventIsCancelled: boolean
   outcomeId: number
   outcomeTitle: string
   isWon: boolean | null
@@ -122,6 +130,7 @@ export interface PopularEvent {
   id: number
   title: string
   isClosed: boolean
+  isCancelled: boolean
   createdAt: string
   totalPool: number
   betsCount: number

@@ -51,7 +51,7 @@ export function PopularEvents() {
                   </span>
                   <span>
                     {event.betsCount} bet{event.betsCount === 1 ? '' : 's'}
-                    {event.isClosed && ' · settled'}
+                    {event.isClosed && (event.isCancelled ? ' · cancelled' : ' · settled')}
                   </span>
                 </div>
               </Link>

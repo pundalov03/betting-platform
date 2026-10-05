@@ -19,6 +19,7 @@ public record EventSummaryDto
     public string Description { get; init; } = string.Empty;
     public DateTime CreatedAt { get; init; }
     public bool IsClosed { get; init; }
+    public bool IsCancelled { get; init; }
     public DateTime? ClosedAt { get; init; }
     public int? WinningOutcomeId { get; init; }
     public decimal TotalPool { get; init; }
@@ -68,6 +69,8 @@ public sealed record ResolveEventRequest
     [Required]
     public int? WinningOutcomeId { get; init; }
 }
+
+public sealed record EventCancellationDto(int EventId, int RefundedBets, decimal TotalRefunded);
 
 public sealed record EventResolutionDto(
     int EventId,

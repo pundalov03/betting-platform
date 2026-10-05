@@ -129,6 +129,9 @@ namespace BettingPlatform.Infrastructure.Persistence.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("character varying(4000)");
 
+                    b.Property<bool>("IsCancelled")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsClosed")
                         .HasColumnType("boolean");
 

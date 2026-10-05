@@ -15,8 +15,6 @@ public interface IEventRepository
 
     Task<bool> ExistsAsync(int id, CancellationToken ct = default);
 
-    Task<bool> HasBetsAsync(int id, CancellationToken ct = default);
-
     /// <summary>Aggregated stake totals keyed by outcome id for the given events.</summary>
     Task<IReadOnlyDictionary<int, OutcomePool>> GetOutcomePoolsAsync(
         IReadOnlyCollection<int> eventIds, CancellationToken ct = default);
@@ -35,6 +33,8 @@ public interface IEventRepository
     /// </summary>
     Task<bool> TryCloseAsync(int id, int winningOutcomeId, DateTime closedAt, CancellationToken ct = default);
 
+    /// <summary>Atomically marks an open event as closed and cancelled. Returns false if it was already closed.</summary>
+    Task<bool> TryCancelAsync(int id, DateTime closedAt, CancellationToken ct = default);
+
     void Add(Event @event);
-    void Remove(Event @event);
 }

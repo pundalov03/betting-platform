@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, Info, Loader2, Lock, Trophy, XCircle } from 'lucide-react'
+import { Ban, CheckCircle2, Info, Loader2, Lock, Trophy, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { getErrorMessage } from '@/api/client'
 import { betsApi } from '@/api/endpoints'
@@ -23,15 +23,19 @@ export function BetPanel({ event }: { event: EventDetails }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{event.isClosed ? 'Result' : event.myBet ? 'Your bet' : 'Place your bet'}</CardTitle>
+        <CardTitle>{event.isCancelled ? 'Cancelled' : event.isClosed ? 'Result' : event.myBet ? 'Your bet' : 'Place your bet'}</CardTitle>
         <CardDescription>
-          {event.isClosed
-            ? 'This event has been settled.'
+          {event.isCancelled
+            ? 'This event was cancelled and all bets were refunded.'
+            : event.isClosed
+              ? 'This event has been settled.'
             : 'Your odd is locked in the moment you place the bet.'}
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {event.isClosed ? (
+        {event.isCancelled ? (
+          <CancelledSummary event={event} />
+        ) : event.isClosed ? (
           <SettledSummary event={event} />
         ) : event.myBet ? (
           <ActiveBet event={event} />
@@ -225,6 +229,22 @@ function ActiveBet({ event }: { event: EventDetails }) {
         Your payout is fixed. The odd for new bets on this outcome is now {formatOdd(currentOdd)}.
       </p>
     </div>
+  )
+}
+
+function CancelledSummary({ event }: { event: EventDetails }) {
+  const bet = event.myBet
+
+  return (
+    <Notice icon={<Ban className="size-4 text-destructive" />}>
+      {bet ? (
+        <>
+          Your {formatMoney(bet.amount)} stake on “{bet.outcomeTitle}” was returned to your balance.
+        </>
+      ) : (
+        <>No result will be declared for this event.</>
+      )}
+    </Notice>
   )
 }
 

@@ -4,7 +4,14 @@ import { formatMoney, formatOdd, timeAgo } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { Avatar } from './CommentsSection'
 
-export function RecentBets({ bets, isClosed, currentUserId }: { bets: Bet[]; isClosed: boolean; currentUserId?: number }) {
+interface RecentBetsProps {
+  bets: Bet[]
+  isClosed: boolean
+  isCancelled: boolean
+  currentUserId?: number
+}
+
+export function RecentBets({ bets, isClosed, isCancelled, currentUserId }: RecentBetsProps) {
   return (
     <Card>
       <CardHeader>
@@ -38,8 +45,13 @@ export function RecentBets({ bets, isClosed, currentUserId }: { bets: Bet[]; isC
                 <div className="text-right tabular-nums">
                   <p className="font-semibold">{formatMoney(bet.amount)}</p>
                   {isClosed && bet.payout !== null && (
-                    <p className={cn('text-xs', bet.payout > 0 ? 'text-primary' : 'text-muted-foreground')}>
-                      {bet.payout > 0 ? `+${formatMoney(bet.payout)}` : 'lost'}
+                    <p
+                      className={cn(
+                        'text-xs',
+                        !isCancelled && bet.payout > 0 ? 'text-primary' : 'text-muted-foreground',
+                      )}
+                    >
+                      {isCancelled ? 'refunded' : bet.payout > 0 ? `+${formatMoney(bet.payout)}` : 'lost'}
                     </p>
                   )}
                 </div>

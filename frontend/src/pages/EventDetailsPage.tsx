@@ -35,10 +35,10 @@ export default function EventDetailsPage() {
 
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-3">
-          <EventStatusBadge isClosed={event.isClosed} />
+          <EventStatusBadge isClosed={event.isClosed} isCancelled={event.isCancelled} />
           <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
             <CalendarClock className="size-4" />
-            {event.isClosed && event.closedAt ? `Settled ${formatDate(event.closedAt)}` : `Opened ${formatDate(event.createdAt)}`}
+            {event.isClosed && event.closedAt ? `${event.isCancelled ? 'Cancelled' : 'Settled'} ${formatDate(event.closedAt)}` : `Opened ${formatDate(event.createdAt)}`}
           </span>
         </div>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{event.title}</h1>
@@ -79,7 +79,12 @@ export default function EventDetailsPage() {
 
         <aside className="space-y-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <BetPanel event={event} />
-          <RecentBets bets={event.bets} isClosed={event.isClosed} currentUserId={user?.id} />
+          <RecentBets
+            bets={event.bets}
+            isClosed={event.isClosed}
+            isCancelled={event.isCancelled}
+            currentUserId={user?.id}
+          />
         </aside>
 
         <div className="lg:col-start-1 lg:row-start-2">

@@ -65,13 +65,12 @@ public sealed class EventsController(IEventService eventService) : ControllerBas
     public async Task<ActionResult<EventResolutionDto>> Resolve(int id, ResolveEventRequest request, CancellationToken ct) =>
         Ok(await eventService.ResolveEventAsync(id, request, ct));
 
-    [HttpDelete("{id:int}")]
+    /// <summary>Closes the event without a winner and refunds every stake.</summary>
+    [HttpPost("{id:int}/cancel")]
     [Authorize(Policy = AuthenticationExtensions.AdminPolicy)]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<EventCancellationDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> Delete(int id, CancellationToken ct)
-    {
-        await eventService.DeleteEventAsync(id, ct);
-        return NoContent();
-    }
+    public async Task<ActionResult<EventCancellationDto>> Cancel(int id, CancellationToken ct) =>
+        Ok(await eventService.CancelEventAsync(id, ct));
 }

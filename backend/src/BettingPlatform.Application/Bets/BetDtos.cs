@@ -19,6 +19,7 @@ public sealed record MyBetDto(
     int EventId,
     string EventTitle,
     bool EventIsClosed,
+    bool EventIsCancelled,
     int OutcomeId,
     string OutcomeTitle,
     bool? IsWon,

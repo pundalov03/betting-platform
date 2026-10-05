@@ -11,7 +11,7 @@ public sealed class StatsService(IEventRepository events, IUserRepository users)
         var rows = await events.GetPopularAsync(Math.Clamp(take, 1, MaxPageSize), ct);
 
         return rows
-            .Select(r => new PopularEventDto(r.EventId, r.Title, r.IsClosed, r.CreatedAt, r.TotalPool, r.BetsCount))
+            .Select(r => new PopularEventDto(r.EventId, r.Title, r.IsClosed, r.IsCancelled, r.CreatedAt, r.TotalPool, r.BetsCount))
             .ToList();
     }
 

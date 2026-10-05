@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { Search } from 'lucide-react'
+import { LayoutDashboard, Search } from 'lucide-react'
 import { getErrorMessage } from '@/api/client'
 import { useEvents } from '@/api/queries'
 import type { EventStatusFilter } from '@/api/types'
@@ -20,7 +20,7 @@ const FILTERS: { value: EventStatusFilter; label: string }[] = [
 ]
 
 export default function HomePage() {
-  const { user } = useAuth()
+  const { user, isAdmin } = useAuth()
   const [status, setStatus] = useState<EventStatusFilter>('Open')
   const [search, setSearch] = useState('')
   const { data, isPending, error, refetch } = useEvents(status)
@@ -34,13 +34,30 @@ export default function HomePage() {
     <div className="space-y-10">
       <section className="relative overflow-hidden rounded-2xl border bg-gradient-to-br from-accent via-card to-card px-6 py-10 sm:px-10">
         <div className="relative z-10 max-w-2xl space-y-4">
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-            {user ? `Hey ${user.username}, ready to call it?` : 'Bet on anything. The crowd sets the odds.'}
-          </h1>
-          <p className="text-muted-foreground">
-            Odds are set by the crowd: the less money is on an outcome, the higher its odd. Place a bet and the
-            current odd is locked in — win, and you get your stake times that odd.
-          </p>
+          {isAdmin ? (
+            <>
+              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Welcome back, {user?.username}</h1>
+              <p className="text-muted-foreground">
+                Keep the board running: publish new events, settle the ones whose result is known and cancel
+                anything that can&apos;t be decided — stakes on cancelled events are refunded automatically.
+              </p>
+              <Button asChild size="lg">
+                <Link to="/admin">
+                  <LayoutDashboard /> Open admin dashboard
+                </Link>
+              </Button>
+            </>
+          ) : (
+            <>
+              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+                {user ? `Hey ${user.username}, ready to call it?` : 'Bet on anything. The crowd sets the odds.'}
+              </h1>
+              <p className="text-muted-foreground">
+                Odds are set by the crowd: the less money is on an outcome, the higher its odd. Place a bet and
+                the current odd is locked in — win, and you get your stake times that odd.
+              </p>
+            </>
+          )}
           {!user && (
             <div className="flex flex-wrap gap-3">
               <Button asChild size="lg">

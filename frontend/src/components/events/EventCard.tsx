@@ -15,7 +15,7 @@ export function EventCard({ event }: { event: EventSummary }) {
       <Card className="h-full transition-all group-hover:-translate-y-0.5 group-hover:shadow-md group-focus-visible:ring-[3px] group-focus-visible:ring-ring/50">
         <CardHeader>
           <div className="flex items-center justify-between gap-2">
-            <EventStatusBadge isClosed={event.isClosed} />
+            <EventStatusBadge isClosed={event.isClosed} isCancelled={event.isCancelled} />
             <span className="text-xs text-muted-foreground">{timeAgo(event.createdAt)}</span>
           </div>
           <CardTitle className="line-clamp-2 text-base">{event.title}</CardTitle>

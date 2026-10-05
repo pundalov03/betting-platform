@@ -155,6 +155,7 @@ Scenarios worth looking at:
   when Dinamo had no stakes yet, so his bet locked the 1.10× minimum and he got 3.30.
 - **New iPhone** (settled) — `anna` locked 2.50× and turned 3 BYN into 7.50.
 - **First snow** (settled) — nobody backed the winner, so every bet was lost.
+- **Minsk Half Marathon** (cancelled) — the race was called off, all three stakes were refunded.
 - **Rain this Saturday** — no bets at all, every outcome at 1.10×.
 
 Demo data is only inserted into an empty database. To regenerate it with Docker run `docker compose down -v`
@@ -227,7 +228,7 @@ dotnet ef database update      -p src/BettingPlatform.Infrastructure -s src/Bett
 ### Accounts and roles
 
 - Registration creates a `User` with a balance of **10.00 BYN**.
-- `Admin` creates events, adds outcomes, and resolves events. Admins cannot place bets.
+- `Admin` creates events, adds outcomes, resolves or cancels events. Admins cannot place bets.
 - `User` browses events, places bets and writes comments.
 - Usernames are unique case-insensitively (ICU collation), emails are normalised to lower case.
 
@@ -268,6 +269,12 @@ no stakes yet (avoids division by zero), so every winning bet earns at least 10%
 
 The payout of each bet is stored in `Bets.Payout`.
 
+### Cancellation
+
+`POST /api/events/{id}/cancel` closes an open event without a winner (`IsCancelled = true`) and refunds every
+stake to its owner in the same transaction (`Payout = Amount`). It works for events with and without bets; events
+are never deleted, so the betting history stays intact.
+
 ---
 
 ## API reference
@@ -285,7 +292,7 @@ All endpoints are prefixed with `/api`. Errors are returned as RFC 7807 `Problem
 | PUT    | `/events/{id}`                         | Admin         | Update title/description of an open event                       |
 | POST   | `/events/{id}/outcomes`                | Admin         | Add an outcome to an open event                                 |
 | POST   | `/events/{id}/resolve`                 | Admin         | Close the event, set the winner, pay out                        |
-| DELETE | `/events/{id}`                         | Admin         | Delete an event that has no bets                                |
+| POST   | `/events/{id}/cancel`                  | Admin         | Cancel an open event and refund every stake                     |
 | POST   | `/events/{id}/comments`                | User/Admin    | Add a comment                                                   |
 | POST   | `/bets`                                | User          | Place a bet `{ eventId, outcomeId, amount, expectedOdd? }`      |
 | GET    | `/bets/my`                             | User/Admin    | Bets of the current user                                        |

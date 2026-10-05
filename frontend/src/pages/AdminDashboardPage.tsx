@@ -5,7 +5,7 @@ import { useEvents } from '@/api/queries'
 import type { EventSummary } from '@/api/types'
 import { AddOutcomeDialog } from '@/components/admin/AddOutcomeDialog'
 import { CreateEventForm } from '@/components/admin/CreateEventForm'
-import { DeleteEventButton } from '@/components/admin/DeleteEventButton'
+import { CancelEventDialog } from '@/components/admin/CancelEventDialog'
 import { ResolveEventDialog } from '@/components/admin/ResolveEventDialog'
 import { EmptyState, ErrorState, PageHeader } from '@/components/common/states'
 import { Badge } from '@/components/ui/badge'
@@ -90,7 +90,7 @@ function AdminEventRow({ event }: { event: EventSummary }) {
             <ExternalLink className="size-3.5" />
           </Link>
           <p className="text-xs text-muted-foreground">
-            {event.isClosed && event.closedAt ? `Settled ${formatDate(event.closedAt)}` : `Created ${formatDate(event.createdAt)}`}{' '}
+            {event.isClosed && event.closedAt ? `${event.isCancelled ? 'Cancelled' : 'Settled'} ${formatDate(event.closedAt)}` : `Created ${formatDate(event.createdAt)}`}{' '}
             · {formatMoney(event.totalPool)} · {event.betsCount} bet{event.betsCount === 1 ? '' : 's'}
           </p>
         </div>
@@ -98,7 +98,7 @@ function AdminEventRow({ event }: { event: EventSummary }) {
           <div className="flex shrink-0 items-center gap-2">
             <AddOutcomeDialog event={event} />
             <ResolveEventDialog event={event} />
-            {event.betsCount === 0 && <DeleteEventButton event={event} />}
+            <CancelEventDialog event={event} />
           </div>
         )}
       </div>

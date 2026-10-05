@@ -7,6 +7,10 @@ public class Event
     public string Description { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public bool IsClosed { get; set; }
+
+    /// <summary>Cancelled events are closed without a winner and every stake is refunded.</summary>
+    public bool IsCancelled { get; set; }
+
     public DateTime? ClosedAt { get; set; }
 
     public int? WinningOutcomeId { get; set; }

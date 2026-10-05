@@ -10,5 +10,5 @@ public interface IEventService
     Task<EventDetailsDto> UpdateEventAsync(int id, UpdateEventRequest request, CancellationToken ct = default);
     Task<EventDetailsDto> AddOutcomeAsync(int id, AddOutcomeRequest request, CancellationToken ct = default);
     Task<EventResolutionDto> ResolveEventAsync(int id, ResolveEventRequest request, CancellationToken ct = default);
-    Task DeleteEventAsync(int id, CancellationToken ct = default);
+    Task<EventCancellationDto> CancelEventAsync(int id, CancellationToken ct = default);
 }

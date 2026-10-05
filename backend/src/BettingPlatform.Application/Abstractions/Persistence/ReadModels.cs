@@ -6,6 +6,7 @@ public sealed record PopularEventRow(
     int EventId,
     string Title,
     bool IsClosed,
+    bool IsCancelled,
     DateTime CreatedAt,
     decimal TotalPool,
     int BetsCount);
