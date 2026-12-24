@@ -22,7 +22,7 @@ export default function LeaderboardPage() {
 
   return (
     <div>
-      <PageHeader title="Leaderboard" description="Top predictors ranked by their current balance." />
+      <PageHeader title="Leaderboard" description="Top predictors ranked by total winnings from correct predictions." />
 
       {isPending ? (
         <div className="space-y-3">
@@ -47,7 +47,7 @@ export default function LeaderboardPage() {
                     <th className="px-5 py-3">Player</th>
                     <th className="hidden px-5 py-3 text-right sm:table-cell">Bets</th>
                     <th className="hidden px-5 py-3 text-right sm:table-cell">Won</th>
-                    <th className="px-5 py-3 text-right">Balance</th>
+                    <th className="px-5 py-3 text-right">Winnings</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
@@ -65,7 +65,7 @@ export default function LeaderboardPage() {
                       </td>
                       <td className="hidden px-5 py-3 text-right tabular-nums sm:table-cell">{entry.betsCount}</td>
                       <td className="hidden px-5 py-3 text-right tabular-nums sm:table-cell">{entry.wonBetsCount}</td>
-                      <td className="px-5 py-3 text-right font-semibold tabular-nums">{formatMoney(entry.balance)}</td>
+                      <td className="px-5 py-3 text-right font-semibold tabular-nums">{formatMoney(entry.totalWinnings)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -105,7 +105,7 @@ function Podium({ entries, currentUserId }: { entries: LeaderboardEntry[]; curre
                   {entry.wonBetsCount} won · {entry.betsCount} bet{entry.betsCount === 1 ? '' : 's'}
                 </p>
               </div>
-              <p className="text-xl font-bold tabular-nums text-primary">{formatMoney(entry.balance)}</p>
+              <p className="text-xl font-bold tabular-nums text-primary">{formatMoney(entry.totalWinnings)}</p>
             </Card>
           </div>
         )

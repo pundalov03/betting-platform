@@ -13,6 +13,6 @@ public sealed record LeaderboardEntryDto(
     int Rank,
     int UserId,
     string Username,
-    decimal Balance,
+    decimal TotalWinnings,
     int BetsCount,
     int WonBetsCount);

@@ -14,7 +14,7 @@ public sealed record PopularEventRow(
 public sealed record LeaderboardRow(
     int UserId,
     string Username,
-    decimal Balance,
+    decimal TotalWinnings,
     int BetsCount,
     int WonBetsCount);
 

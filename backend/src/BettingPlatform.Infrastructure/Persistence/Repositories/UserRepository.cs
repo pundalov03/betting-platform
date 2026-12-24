@@ -46,15 +46,22 @@ public sealed class UserRepository(AppDbContext db) : IUserRepository
         await db.Users
             .AsNoTracking()
             .Where(u => u.Role == UserRole.User)
-            .OrderByDescending(u => u.Balance)
-            .ThenBy(u => u.Id)
-            .Take(take)
-            .Select(u => new LeaderboardRow(
+            .Select(u => new
+            {
                 u.Id,
                 u.Username,
-                u.Balance,
-                u.Bets.Count,
-                u.Bets.Count(b => b.Event.IsClosed && b.Event.WinningOutcomeId == b.OutcomeId)))
+                // Only winning bets count: refunds of cancelled events are not winnings.
+                TotalWinnings = u.Bets
+                    .Where(b => b.Event.IsClosed && b.Event.WinningOutcomeId == b.OutcomeId)
+                    .Sum(b => b.Payout) ?? 0m,
+                BetsCount = u.Bets.Count,
+                WonBetsCount = u.Bets.Count(b => b.Event.IsClosed && b.Event.WinningOutcomeId == b.OutcomeId)
+            })
+            .OrderByDescending(r => r.TotalWinnings)
+            .ThenByDescending(r => r.WonBetsCount)
+            .ThenBy(r => r.Id)
+            .Take(take)
+            .Select(r => new LeaderboardRow(r.Id, r.Username, r.TotalWinnings, r.BetsCount, r.WonBetsCount))
             .ToListAsync(ct);
 
     public void Add(User user) => db.Users.Add(user);

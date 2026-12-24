@@ -297,7 +297,7 @@ All endpoints are prefixed with `/api`. Errors are returned as RFC 7807 `Problem
 | POST   | `/bets`                                | User          | Place a bet `{ eventId, outcomeId, amount, expectedOdd? }`      |
 | GET    | `/bets/my`                             | User/Admin    | Bets of the current user                                        |
 | GET    | `/stats/popular-events?take=5`         | —             | Top events by total staked, then by number of bets              |
-| GET    | `/stats/leaderboard?take=10`           | —             | Top players by current balance                                  |
+| GET    | `/stats/leaderboard?take=10`           | —             | Top players by total winnings from correct bets                 |
 
 Example:
 

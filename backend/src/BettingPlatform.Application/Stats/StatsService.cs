@@ -21,7 +21,7 @@ public sealed class StatsService(IEventRepository events, IUserRepository users)
 
         return rows
             .Select((r, index) => new LeaderboardEntryDto(
-                index + 1, r.UserId, r.Username, r.Balance, r.BetsCount, r.WonBetsCount))
+                index + 1, r.UserId, r.Username, r.TotalWinnings, r.BetsCount, r.WonBetsCount))
             .ToList();
     }
 }

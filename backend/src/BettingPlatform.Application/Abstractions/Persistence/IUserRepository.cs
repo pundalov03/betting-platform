@@ -18,7 +18,7 @@ public interface IUserRepository
 
     Task CreditAsync(int id, decimal amount, CancellationToken ct = default);
 
-    /// <summary>Regular (non-admin) users ordered by balance, highest first.</summary>
+    /// <summary>Regular (non-admin) users ordered by total winnings from correct bets, highest first.</summary>
     Task<IReadOnlyList<LeaderboardRow>> GetLeaderboardAsync(int take, CancellationToken ct = default);
 
     void Add(User user);
